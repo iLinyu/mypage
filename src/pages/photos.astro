@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { SITE } from '../config';
+
+const photos = SITE.photos;
+---
+
+<BaseLayout title="相册" description="一些日常的切片：光、颜色和偶尔的走神。">
+  <div class="photos-page">
+    <header class="page-intro">
+      <div>
+        <p class="kicker">Gallery · 相册</p>
+        <h1>相册</h1>
+        <p class="lede">一些日常的切片。用照片记录光、颜色和偶尔的走神。</p>
+      </div>
+      <span class="count-note" data-edit-array="photos">{photos.length} 张照片 · 持续更新</span>
+    </header>
+
+    {
+      photos.length > 0 ? (
+        <div class="photo-grid">
+          {photos.map((photo) => (
+            <figure class="photo-tile">
+              <img src={photo.src} alt={photo.alt} loading="lazy" />
+              <button
+                class="photo-open"
+                type="button"
+                data-src={photo.src}
+                data-caption={photo.caption}
+                data-date={photo.date}
+                aria-label={`查看照片：${photo.caption}`}
+              />
+              <figcaption>
+                <span>{photo.caption}</span>
+                <span class="mono">{photo.date}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-state">相册还是空的，等几张照片。</p>
+      )
+    }
+  </div>
+
+  <dialog class="lightbox" id="lightbox" aria-label="照片预览">
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
+      <Icon name="close" size={16} />
+    </button>
+    <img id="lightbox-img" alt="" />
+    <div class="lightbox-caption">
+      <span id="lightbox-caption-text"></span>
+      <span id="lightbox-date"></span>
+    </div>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById('lightbox') as HTMLDialogElement | null;
+    const image = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const caption = document.getElementById('lightbox-caption-text');
+    const date = document.getElementById('lightbox-date');
+    const close = document.getElementById('lightbox-close');
+
+    document.querySelectorAll<HTMLButtonElement>('.photo-open').forEach((button) => {
+      button.addEventListener('click', () => {
+        const src = button.dataset.src;
+        if (!src || !dialog || !image) return;
+        image.src = src;
+        image.alt = button.getAttribute('aria-label') ?? '';
+        if (caption) caption.textContent = button.dataset.caption ?? '';
+        if (date) date.textContent = button.dataset.date ?? '';
+        dialog.showModal();
+      });
+    });
+
+    close?.addEventListener('click', () => dialog?.close());
+
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  </script>
+</BaseLayout>

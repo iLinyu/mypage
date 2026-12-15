@@ -1,0 +1,27 @@
+{
+  "title": "lin 的笔记本",
+  "wordmark": "lin",
+  "tagline": "写代码，也写字",
+  "description": "一个关于代码、工具与日常的个人空间，放着文章、相册和一些收集。",
+  "author": "lin",
+  "url": "https://lin-notes.pages.dev",
+  "twikooEnvId": "",
+  "favicon": "/favicon.svg",
+  "ogImage": "/og.png",
+  "nav": [
+    { "label": "首页", "href": "/" },
+    { "label": "文章", "href": "/archive/" },
+    { "label": "相册", "href": "/photos/" },
+    { "label": "项目", "href": "/projects/" },
+    { "label": "友链", "href": "/friends/" },
+    { "label": "关于", "href": "/about/" }
+  ],
+  "social": [
+    { "label": "GitHub", "href": "https://github.com/", "icon": "github" },
+    { "label": "邮箱", "href": "mailto:hello@example.com", "icon": "mail" },
+    { "label": "RSS", "href": "/rss.xml", "icon": "rss" }
+  ],
+  "analytics": {
+    "busuanzi": true
+  }
+}

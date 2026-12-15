@@ -1,0 +1,265 @@
+media:
+  - name: images
+    label: 通用图片
+    input: public/images
+    output: /images
+  - name: photos
+    label: 相册照片
+    input: public/photos
+    output: /photos
+  - name: projects
+    label: 项目封面
+    input: public/projects
+    output: /projects
+  - name: music
+    label: 音乐与封面
+    input: public/music
+    output: /music
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: src/content/posts
+    fields:
+      - name: title
+        label: 标题
+        type: string
+      - name: description
+        label: 摘要
+        type: text
+      - name: pubDate
+        label: 发布日期
+        type: date
+      - name: updatedDate
+        label: 更新日期
+        type: date
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: draft
+        label: 草稿
+        type: boolean
+      - name: body
+        label: 正文
+        type: rich-text
+
+  - name: site
+    label: 站点设置
+    type: file
+    path: src/data/site.json
+    fields:
+      - name: title
+        label: 站点名
+        type: string
+      - name: wordmark
+        label: 页头字标
+        type: string
+      - name: tagline
+        label: 标语
+        type: string
+      - name: description
+        label: 站点描述
+        type: text
+      - name: author
+        label: 作者
+        type: string
+      - name: url
+        label: 正式网址
+        type: string
+      - name: twikooEnvId
+        label: Twikoo 环境 ID / 服务地址
+        type: string
+      - name: favicon
+        label: 站点图标
+        type: image
+        options:
+          media: images
+      - name: ogImage
+        label: 分享图（1200×630）
+        type: image
+        options:
+          media: images
+      - name: nav
+        label: 导航
+        type: object
+        list: true
+        fields:
+          - name: label
+            label: 名称
+            type: string
+          - name: href
+            label: 链接
+            type: string
+      - name: social
+        label: 社交链接
+        type: object
+        list: true
+        fields:
+          - name: label
+            label: 名称
+            type: string
+          - name: href
+            label: 链接
+            type: string
+          - name: icon
+            label: 图标
+            type: select
+            options:
+              values:
+                - github
+                - mail
+                - rss
+                - link
+      - name: analytics
+        label: 统计
+        type: object
+        fields:
+          - name: busuanzi
+            label: 显示不蒜子阅读量
+            type: boolean
+
+  - name: profile
+    label: 个人资料
+    type: file
+    path: src/data/profile.json
+    fields:
+      - name: name
+        label: 名字
+        type: string
+      - name: avatar
+        label: 头像
+        type: image
+        options:
+          media: images
+      - name: role
+        label: 角色
+        type: string
+      - name: status
+        label: 当前状态
+        type: string
+      - name: location
+        label: 所在地
+        type: string
+      - name: timezone
+        label: 时区（如 Asia/Shanghai）
+        type: string
+      - name: since
+        label: 起始日期（YYYY-MM-DD）
+        type: string
+      - name: headlineLead
+        label: 首页标题前半句
+        type: string
+      - name: headlineHighlight
+        label: 首页标题高亮后半句
+        type: string
+      - name: bio
+        label: 简介
+        type: text
+      - name: heroImage
+        label: 首页插画 / 照片
+        type: image
+        options:
+          media: images
+      - name: heroAlt
+        label: 插画说明
+        type: string
+
+  - name: music
+    label: 音乐
+    type: file
+    path: src/data/music.json
+    fields:
+      - name: title
+        label: 卡片标题
+        type: string
+      - name: note
+        label: 说明
+        type: text
+      - name: playlist
+        label: 歌单
+        type: object
+        list: true
+        fields:
+          - name: name
+            label: 歌名
+            type: string
+          - name: artist
+            label: 艺术家
+            type: string
+          - name: url
+            label: 音频文件
+            type: file
+            options:
+              media: music
+          - name: cover
+            label: 封面
+            type: image
+            options:
+              media: music
+
+  - name: photos
+    label: 相册
+    type: file
+    path: src/data/photos.json
+    list: true
+    fields:
+      - name: src
+        label: 图片
+        type: image
+        options:
+          media: photos
+      - name: alt
+        label: 图片说明（无障碍）
+        type: string
+      - name: caption
+        label: 标题
+        type: string
+      - name: date
+        label: 日期
+        type: string
+
+  - name: projects
+    label: 项目
+    type: file
+    path: src/data/projects.json
+    list: true
+    fields:
+      - name: name
+        label: 名称
+        type: string
+      - name: description
+        label: 描述
+        type: text
+      - name: href
+        label: 链接
+        type: string
+      - name: label
+        label: 状态徽章
+        type: string
+      - name: cover
+        label: 封面
+        type: image
+        options:
+          media: projects
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+
+  - name: friends
+    label: 友链
+    type: file
+    path: src/data/friends.json
+    list: true
+    fields:
+      - name: name
+        label: 名称
+        type: string
+      - name: href
+        label: 链接
+        type: string
+      - name: description
+        label: 一句介绍
+        type: string

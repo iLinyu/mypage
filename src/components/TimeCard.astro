@@ -1,0 +1,59 @@
+---
+import { SITE } from '../config';
+
+const { timezone, status } = SITE.profile;
+const zoneLabel = timezone.replace('_', ' ').toUpperCase();
+---
+
+<aside class="bento-card time-card">
+  <span class="time-glow" aria-hidden="true"></span>
+
+  <div class="time-head">
+    <span class="kicker">Local time</span>
+    <span class="time-zone">{zoneLabel}</span>
+  </div>
+
+  <div>
+    <p class="time-main" id="local-clock" data-timezone={timezone}>--:--</p>
+    <p class="time-date" id="local-date">正在对时</p>
+  </div>
+
+  <p class="time-foot">
+    <span class="status-dot" aria-hidden="true"></span>
+    {status}
+  </p>
+</aside>
+
+<script>
+  const clock = document.getElementById('local-clock');
+  const dateEl = document.getElementById('local-date');
+  const timezone = clock?.dataset.timezone || 'Asia/Shanghai';
+
+  const timeFmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const isoFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const weekdayFmt = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: timezone,
+    weekday: 'long',
+  });
+
+  const update = () => {
+    const now = new Date();
+    if (clock) clock.textContent = timeFmt.format(now);
+    if (dateEl) {
+      dateEl.textContent = `${isoFmt.format(now).replaceAll('-', '.')} · ${weekdayFmt.format(now)}`;
+    }
+  };
+
+  update();
+  window.setInterval(update, 15000);
+</script>

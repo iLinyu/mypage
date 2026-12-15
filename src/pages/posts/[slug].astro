@@ -1,0 +1,33 @@
+---
+import { render } from 'astro:content';
+import PostLayout from '../../layouts/PostLayout.astro';
+import { getPublishedPosts, type Post } from '../../utils/posts';
+import { getReadingStats } from '../../utils/readingTime';
+
+interface Props {
+  post: Post;
+  prev: Post | null;
+  next: Post | null;
+}
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prev: posts[index + 1] ?? null,
+      next: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prev, next } = Astro.props;
+const { Content, headings } = await render(post);
+const stats = getReadingStats(post.body);
+---
+
+<PostLayout post={post} prev={prev} next={next} stats={stats} headings={headings}>
+  <Content />
+</PostLayout>

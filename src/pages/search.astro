@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="搜索" description="搜索本站全部文章。">
+  <div class="wrap page">
+    <header class="page-head rise">
+      <p class="kicker">Search · 搜索</p>
+      <h1>搜索</h1>
+      <p class="lede">在全部文章里查找关键词，支持中文与英文。</p>
+    </header>
+
+    <div class="search-shell">
+      <div id="search"></div>
+      <noscript>
+        <p class="search-fallback">搜索功能需要启用 JavaScript。</p>
+      </noscript>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function showFallback() {
+        var target = document.getElementById('search');
+        if (target && !target.querySelector('.search-fallback')) {
+          var note = document.createElement('p');
+          note.className = 'search-fallback';
+          note.textContent =
+            '搜索索引尚未生成：本地请先运行 npm run build 后预览页面，线上版本会自动生成。';
+          target.replaceChildren(note);
+        }
+      }
+
+      function init() {
+        if (typeof window.PagefindUI === 'function') {
+          new window.PagefindUI({
+            element: '#search',
+            showSubResults: false,
+            translations: {
+              placeholder: '搜索文章…',
+              clear_search: '清除',
+              load_more: '加载更多结果',
+              search_label: '搜索本站',
+              filters_label: '筛选',
+              zero_results: '没有找到与 [SEARCH_TERM] 相关的内容',
+              many_results: '[COUNT] 条结果',
+              one_result: '1 条结果',
+              alt_search:
+                '没有找到与 [SEARCH_TERM] 相关的内容，改为显示 [DIFFERENT_TERM] 的结果：',
+              search_suggestion: '也许你想搜索：',
+              searching: '正在搜索 [SEARCH_TERM]…',
+            },
+          });
+        } else {
+          showFallback();
+        }
+      }
+
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = '/pagefind/pagefind-ui.css';
+      document.head.appendChild(css);
+
+      var script = document.createElement('script');
+      script.src = '/pagefind/pagefind-ui.js';
+      script.onload = init;
+      script.onerror = showFallback;
+      document.head.appendChild(script);
+    })();
+  </script>
+</BaseLayout>

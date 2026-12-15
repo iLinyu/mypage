@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="1000" height="750" fill="#F3F1E7"/>
+  <circle cx="500" cy="330" r="225" fill="#D8F45F"/>
+  <path d="M80 500h840" stroke="#111110" stroke-width="2"/>
+  <path d="M160 500c60-90 120-90 180 0M660 500c60-70 120-70 180 0" fill="none" stroke="#111110" stroke-width="2" opacity=".35"/>
+  <circle cx="784" cy="186" r="11" fill="#111110"/>
+  <path d="m170 190 7 18 18 7-18 7-7 18-7-18-18-7 18-7 7-18Z" fill="#111110"/>
+  <rect width="1000" height="750" filter="url(#grain)" opacity=".055"/>
+</svg>

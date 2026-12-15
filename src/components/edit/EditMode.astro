@@ -1,0 +1,42 @@
+---
+// 编辑模式全站挂载点：BaseLayout 在 </body> 前渲染。
+// 只注入两份很小的构建期数据（文章索引 + 可编辑 JSON），编辑代码与样式由
+// boot 脚本在 /api/me 通过后动态加载——游客零编辑 JS/CSS 下载。
+import { getCollection } from 'astro:content';
+import siteData from '../../data/site.json';
+import profileData from '../../data/profile.json';
+import musicData from '../../data/music.json';
+import photosData from '../../data/photos.json';
+import projectsData from '../../data/projects.json';
+import friendsData from '../../data/friends.json';
+
+const posts = await getCollection('posts');
+const postsIndex = posts
+  .map((post) => ({
+    id: post.id,
+    title: post.data.title,
+    description: post.data.description,
+    pubDate: post.data.pubDate.toISOString().slice(0, 10),
+    updatedDate: post.data.updatedDate
+      ? post.data.updatedDate.toISOString().slice(0, 10)
+      : '',
+    tags: post.data.tags,
+    draft: post.data.draft,
+  }))
+  .sort((a, b) => b.pubDate.localeCompare(a.pubDate));
+
+const editData = {
+  'src/data/site.json': siteData,
+  'src/data/profile.json': profileData,
+  'src/data/music.json': musicData,
+  'src/data/photos.json': photosData,
+  'src/data/projects.json': projectsData,
+  'src/data/friends.json': friendsData,
+};
+---
+
+<script is:inline define:vars={{ postsJson: JSON.stringify(postsIndex), editJson: JSON.stringify(editData) }}>
+  window.__EDIT_POSTS__ = JSON.parse(postsJson);
+  window.__EDIT_DATA__ = JSON.parse(editJson);
+</script>
+<script src="../../scripts/edit/boot.ts"></script>

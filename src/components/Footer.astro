@@ -1,0 +1,35 @@
+---
+import { SITE } from '../config';
+
+const year = new Date().getFullYear();
+const socials = SITE.social.filter((item) => item.icon !== 'rss');
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-copy">
+      © {year} <span data-edit="site.author">{SITE.author}</span>
+      <span class="footer-mark" aria-hidden="true"></span>
+      <span data-edit="site.tagline">{SITE.tagline}</span>
+    </p>
+
+    <nav class="footer-nav" aria-label="页脚导航">
+      <a href="/archive/">文章</a>
+      <a href="/tags/">标签</a>
+      <a href="/rss.xml">RSS</a>
+      <a href="/sitemap-index.xml">Sitemap</a>
+      {
+        socials.map((item) => (
+          <a href={item.href} rel="me noopener">
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="footer-note">
+      <span>Made with curiosity · Astro</span>
+      <span>慢慢写，常常看</span>
+    </div>
+  </div>
+</footer>

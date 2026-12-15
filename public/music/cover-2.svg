@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="300" height="300" fill="#111110"/>
+  <g fill="#D8F45F">
+    <rect x="44" y="150" width="10" height="60" rx="5"/>
+    <rect x="66" y="120" width="10" height="120" rx="5"/>
+    <rect x="88" y="90" width="10" height="180" rx="5"/>
+    <rect x="110" y="140" width="10" height="80" rx="5"/>
+    <rect x="132" y="60" width="10" height="240" rx="5"/>
+    <rect x="154" y="110" width="10" height="140" rx="5"/>
+    <rect x="176" y="80" width="10" height="200" rx="5" opacity=".85"/>
+    <rect x="198" y="150" width="10" height="60" rx="5"/>
+    <rect x="220" y="120" width="10" height="120" rx="5"/>
+    <rect x="242" y="160" width="10" height="40" rx="5"/>
+  </g>
+  <path d="M44 250h212" stroke="#F4F4EF" stroke-width="1" opacity=".35"/>
+  <circle cx="252" cy="52" r="6" fill="#D8F45F"/>
+  <text x="24" y="280" fill="#D8F45F" font-family="Consolas, monospace" font-size="13" letter-spacing="3">NO. 02</text>
+  <rect width="300" height="300" filter="url(#grain)" opacity=".05"/>
+</svg>

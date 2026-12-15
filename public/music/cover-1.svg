@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="300" height="300" fill="#D8F45F"/>
+  <circle cx="150" cy="150" r="112" fill="#111110"/>
+  <circle cx="150" cy="150" r="86" fill="none" stroke="#D8F45F" stroke-width="1" opacity=".5"/>
+  <circle cx="150" cy="150" r="62" fill="none" stroke="#D8F45F" stroke-width="1" opacity=".32"/>
+  <circle cx="150" cy="150" r="38" fill="none" stroke="#D8F45F" stroke-width="1" opacity=".2"/>
+  <circle cx="150" cy="150" r="16" fill="#D8F45F"/>
+  <circle cx="150" cy="150" r="5" fill="#111110"/>
+  <path d="m244 40 5 13 13 5-13 5-5 13-5-13-13-5 13-5 5-13Z" fill="#111110"/>
+  <text x="24" y="280" fill="#111110" font-family="Consolas, monospace" font-size="13" letter-spacing="3">NO. 01</text>
+  <rect width="300" height="300" filter="url(#grain)" opacity=".04"/>
+</svg>

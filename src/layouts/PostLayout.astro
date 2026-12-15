@@ -1,0 +1,226 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Toc from '../components/Toc.astro';
+import Comments from '../components/Comments.astro';
+import PageStats from '../components/PageStats.astro';
+import { SITE } from '../config';
+import { formatChineseDate } from '../utils/formatDate';
+import { postUrl, tagUrl, type Post } from '../utils/posts';
+import type { ReadingStats } from '../utils/readingTime';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  post: Post;
+  prev: Post | null;
+  next: Post | null;
+  stats: ReadingStats;
+  headings: Heading[];
+}
+
+const { post, prev, next, stats, headings } = Astro.props;
+
+const description = post.data.description || SITE.description;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description,
+  datePublished: post.data.pubDate.toISOString(),
+  dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
+  author: { '@type': 'Person', name: SITE.author },
+  mainEntityOfPage: new URL(postUrl(post), SITE.url).href,
+  image: new URL(SITE.ogImage, SITE.url).href,
+  keywords: post.data.tags.join(', '),
+};
+const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={description}
+  ogType="article"
+  publishedTime={post.data.pubDate.toISOString()}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={jsonLdHtml}></script>
+  </Fragment>
+
+  <div class="post-shell">
+    <article class="post" data-pagefind-body>
+      <header class="post-header">
+        <p class="kicker" data-pagefind-ignore>Article · 文章</p>
+        <h1 data-pagefind-meta="title" data-edit-post={`${post.id}:title`}>
+          {post.data.title}
+        </h1>
+        <div class="post-meta" data-pagefind-ignore>
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatChineseDate(post.data.pubDate)}
+          </time>
+          <span class="dot" aria-hidden="true">·</span>
+          <span>约 {stats.minutes} 分钟</span>
+          <span class="dot" aria-hidden="true">·</span>
+          <span>{stats.chars} 字</span>
+          {
+            post.data.updatedDate && (
+              <>
+                <span class="dot" aria-hidden="true">·</span>
+                <span>更新于 {formatChineseDate(post.data.updatedDate)}</span>
+              </>
+            )
+          }
+        </div>
+        {
+          post.data.tags.length > 0 && (
+            <div class="post-tags" data-pagefind-ignore data-edit-post={`${post.id}:tags`}>
+              {post.data.tags.map((tag) => (
+                <a class="tag" href={tagUrl(tag)}>
+                  {tag}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      {
+        headings.length >= 2 && (
+          <details class="toc-mobile" data-pagefind-ignore>
+            <summary>目录</summary>
+            <Toc headings={headings} />
+          </details>
+        )
+      }
+
+      <div class="prose" data-edit-post={`${post.id}:body`}>
+        <slot />
+      </div>
+
+      {
+        (prev || next) && (
+          <nav class="post-nav" aria-label="文章导航" data-pagefind-ignore>
+            {prev ? (
+              <a href={postUrl(prev)}>
+                <span class="label">← 上一篇</span>
+                <span class="title">{prev.data.title}</span>
+              </a>
+            ) : (
+              <span></span>
+            )}
+            {next ? (
+              <a class="next" href={postUrl(next)}>
+                <span class="label">下一篇 →</span>
+                <span class="title">{next.data.title}</span>
+              </a>
+            ) : (
+              <span></span>
+            )}
+          </nav>
+        )
+      }
+
+      <PageStats />
+      <Comments />
+    </article>
+
+    <aside class="toc-desktop" aria-label="本文目录" data-pagefind-ignore>
+      <Toc headings={headings} />
+    </aside>
+  </div>
+
+  <script>
+    // ---- 代码块复制按钮 ----
+    const codeBlocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
+
+    codeBlocks.forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-block')) return;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block';
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy';
+      button.textContent = '复制';
+      button.setAttribute('aria-label', '复制代码');
+      wrapper.appendChild(button);
+
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          const textarea = document.createElement('textarea');
+          textarea.value = code;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+          } catch {
+            /* 忽略：浏览器不支持复制 */
+          }
+          textarea.remove();
+        }
+
+        button.textContent = '已复制';
+        button.classList.add('is-copied');
+        window.setTimeout(() => {
+          button.textContent = '复制';
+          button.classList.remove('is-copied');
+        }, 1600);
+      });
+    });
+
+    // ---- 目录滚动高亮 ----
+    const tocLinks = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'),
+    );
+
+    if (tocLinks.length > 0) {
+      const targets = tocLinks
+        .map((link) => ({
+          link,
+          el: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+        }))
+        .filter((target): target is { link: HTMLAnchorElement; el: HTMLElement } =>
+          Boolean(target.el),
+        );
+
+      const update = () => {
+        let currentId = targets[0]?.el.id ?? '';
+        for (const target of targets) {
+          if (target.el.getBoundingClientRect().top <= 140) {
+            currentId = target.el.id;
+          }
+        }
+        for (const link of tocLinks) {
+          const id = decodeURIComponent(link.hash.slice(1));
+          link.classList.toggle('is-active', id === currentId);
+        }
+      };
+
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          update();
+          ticking = false;
+        });
+      };
+
+      document.addEventListener('scroll', onScroll, { passive: true });
+      update();
+    }
+  </script>
+</BaseLayout>

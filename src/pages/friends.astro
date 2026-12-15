@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { SITE } from '../config';
+
+const friends = SITE.friends;
+const email = SITE.social.find((item) => item.icon === 'mail')?.href ?? '/about/';
+---
+
+<BaseLayout title="友链" description="一些值得一读的网站和它们的主人。">
+  <div class="friends-page">
+    <header class="page-intro">
+      <div>
+        <p class="kicker">Friends · 友链</p>
+        <h1>友链</h1>
+        <p class="lede">一些值得一读的网站和它们的主人。</p>
+      </div>
+      <span class="count-note" data-edit-array="friends">{friends.length} 个友链</span>
+    </header>
+
+    {
+      friends.length > 0 ? (
+        <div class="friend-grid">
+          {friends.map((friend) => (
+            <a class="friend-card" href={friend.href} target="_blank" rel="noopener">
+              <span class="friend-avatar" aria-hidden="true">
+                {friend.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span class="friend-info">
+                <strong>{friend.name}</strong>
+                <span>{friend.description}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="friends-empty">
+          <span class="kicker">Friends</span>
+          <h2>这里还空着一个位置。</h2>
+          <p>
+            如果你也写点东西，欢迎交换链接。写清你的名字、网址和一句话介绍就好，我会把它们放在这里。
+          </p>
+          <a class="btn btn-primary" href={email}>
+            写封邮件
+            <Icon name="arrow-up-right" size={14} />
+          </a>
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

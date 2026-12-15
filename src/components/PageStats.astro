@@ -1,0 +1,32 @@
+---
+import { SITE } from '../config';
+
+const enabled = SITE.analytics.busuanzi;
+---
+
+{
+  enabled && (
+    <>
+      <p class="post-stats" data-pagefind-ignore>
+        本文阅读 <span id="busuanzi_value_page_pv">—</span> 次
+      </p>
+      <script
+        is:inline
+        async
+        src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"
+      ></script>
+      <script is:inline>
+        // 不蒜子偶尔不可用；加载失败时不要把「— 次」留在页面上
+        window.addEventListener('load', function () {
+          window.setTimeout(function () {
+            var value = document.getElementById('busuanzi_value_page_pv');
+            if (value && value.textContent === '—') {
+              var stats = value.closest('.post-stats');
+              if (stats) stats.style.display = 'none';
+            }
+          }, 4000);
+        });
+      </script>
+    </>
+  )
+}

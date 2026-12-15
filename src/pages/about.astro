@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import MusicCard from '../components/MusicCard.astro';
+import { SITE } from '../config';
+
+const socials = SITE.social;
+const since = SITE.profile.since.replaceAll('-', '.');
+---
+
+<BaseLayout title="关于" description="关于我和这个个人空间。">
+  <div class="page">
+    <header class="page-head">
+      <p class="kicker">About · 关于</p>
+    </header>
+
+    <div class="about-hero">
+      <img
+        class="about-avatar"
+        src={SITE.profile.avatar}
+        alt={`${SITE.profile.name} 的头像`}
+        width="120"
+        height="120"
+        data-edit-image="profile.avatar"
+      />
+      <div>
+        <p class="kicker">Hi there</p>
+        <h1 class="about-name" data-edit="profile.name">{SITE.profile.name}</h1>
+        <p class="lede" data-edit="profile.bio">{SITE.profile.bio}</p>
+        <div class="about-meta">
+          <span data-edit="profile.status">
+            <span class="status-dot" aria-hidden="true"></span>
+            {SITE.profile.status}
+          </span>
+          <span data-edit="profile.location">{SITE.profile.location}</span>
+          <span data-edit="profile.since">Since {since}</span>
+        </div>
+        <div class="about-links" data-edit-array="site.social">
+          {
+            socials.map((item) => (
+              <a href={item.href} rel="me noopener">
+                <Icon name={item.icon} size={14} />
+                {item.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h2>关于这个站点</h2>
+      <p>
+        这是一个用 <a href="https://astro.build/" rel="noopener">Astro</a> 构建的静态个人空间。没有数据库，没有广告，也不需要登录。文章、相册和音乐都存放在自己的仓库里，托管在 Cloudflare Pages 上。
+      </p>
+      <p>
+        喜欢简洁的工具、清楚的代码，和慢一点的互联网。写作是一种整理，也是一种公开的思考；如果这些文字恰好对你有用，那就更好了。
+      </p>
+
+      <h2>联系我</h2>
+      <p>
+        如果文章里有错误，或者只是想聊聊，欢迎通过页面顶部的链接找到我。邮件通常比社交平台更容易收到回复。
+      </p>
+    </div>
+
+    <div class="about-music">
+      <MusicCard />
+    </div>
+  </div>
+</BaseLayout>

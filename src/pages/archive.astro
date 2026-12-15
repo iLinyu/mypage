@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatMonthDay, getYear } from '../utils/formatDate';
+import {
+  getPublishedPosts,
+  postUrl,
+  tagUrl,
+  type Post,
+} from '../utils/posts';
+
+const posts = await getPublishedPosts();
+
+const byYear = new Map<string, Post[]>();
+for (const post of posts) {
+  const year = getYear(post.data.pubDate);
+  const list = byYear.get(year) ?? [];
+  list.push(post);
+  byYear.set(year, list);
+}
+
+const years = [...byYear.entries()];
+---
+
+<BaseLayout title="文章" description="按时间浏览全部文章。">
+  <div class="wrap page">
+    <header class="page-head rise">
+      <p class="kicker">Writing · 文章</p>
+      <h1>文章</h1>
+      <p class="lede">共 {posts.length} 篇文章，按时间排列。写作是时间的刻度。</p>
+    </header>
+
+    {
+      years.length === 0 ? (
+        <p class="empty-state">还没有文章。</p>
+      ) : (
+        years.map(([year, yearPosts]) => (
+          <section class="year-group" aria-labelledby={`year-${year}`}>
+            <h2 class="year-heading" id={`year-${year}`}>
+              {year}
+              <span class="count">{yearPosts.length} 篇</span>
+            </h2>
+            <ul class="post-list">
+              {yearPosts.map((post) => (
+                <li class="post-item">
+                  <time class="post-date" datetime={post.data.pubDate.toISOString()}>
+                    {formatMonthDay(post.data.pubDate)}
+                  </time>
+                  <div class="post-body">
+                    <h3 class="post-title">
+                      <a href={postUrl(post)}>{post.data.title}</a>
+                    </h3>
+                    {post.data.tags.length > 0 && (
+                      <div class="post-tags">
+                        {post.data.tags.map((tag) => (
+                          <a class="tag" href={tagUrl(tag)}>
+                            {tag}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )
+    }
+  </div>
+</BaseLayout>

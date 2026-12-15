@@ -1,0 +1,33 @@
+---
+import { SITE } from '../config';
+
+const envId = SITE.twikooEnvId.trim();
+---
+
+<section class="comments" aria-labelledby="comments-title" data-pagefind-ignore>
+  <h2 id="comments-title">评论</h2>
+
+  {
+    envId ? (
+      <>
+        <div id="tcomment" data-env-id={envId}></div>
+        <script is:inline defer src="/vendor/twikoo.all.min.js"></script>
+        <script is:inline>
+          document.addEventListener('DOMContentLoaded', function () {
+            var container = document.getElementById('tcomment');
+            if (container && window.twikoo) {
+              window.twikoo.init({
+                envId: container.getAttribute('data-env-id'),
+                el: '#tcomment',
+              });
+            }
+          });
+        </script>
+      </>
+    ) : (
+      <p class="comments-placeholder">
+        评论功能正在接入中。<a href="/about/">关于页</a>里有我的联系方式，欢迎先来信交流。
+      </p>
+    )
+  }
+</section>

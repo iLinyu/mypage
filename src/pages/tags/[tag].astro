@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { collectTags, getPublishedPosts, type Post } from '../../utils/posts';
+
+interface Props {
+  tag: string;
+  posts: Post[];
+}
+
+export async function getStaticPaths() {
+  const allPosts = await getPublishedPosts();
+  const tags = collectTags(allPosts).map((item) => item.tag);
+
+  return tags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: allPosts.filter((post) => post.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`标签：${tag}`} description={`标签「${tag}」下的全部文章。`}>
+  <div class="wrap page">
+    <header class="page-head rise">
+      <p class="kicker">Tag · 标签</p>
+      <h1>#{tag}</h1>
+      <p class="lede">共 {posts.length} 篇文章。<a href="/tags/">查看全部标签</a></p>
+    </header>
+
+    <PostList posts={posts} />
+  </div>
+</BaseLayout>

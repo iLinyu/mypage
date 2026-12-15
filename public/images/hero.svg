@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" role="img" aria-label="台灯、笔记本与终端组成的插画">
+  <path d="M118 112c-62 82-40 218 68 280 112 64 276 16 306-108 30-122-56-214-170-206-92 7-154-14-204 34Z" fill="#D8F45F"/>
+  <g transform="rotate(-7 300 270)">
+    <rect x="150" y="160" width="300" height="210" rx="20" fill="#111110"/>
+    <circle cx="180" cy="190" r="6" fill="#D8F45F"/>
+    <circle cx="202" cy="190" r="6" fill="#5C5C52"/>
+    <circle cx="224" cy="190" r="6" fill="#5C5C52"/>
+    <path d="m180 244 24 18-24 18" fill="none" stroke="#D8F45F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="222" y="250" width="120" height="10" rx="5" fill="#F4F4EF" opacity=".85"/>
+    <rect x="222" y="274" width="78" height="10" rx="5" fill="#71716A"/>
+    <rect x="180" y="318" width="70" height="12" rx="6" fill="#D8F45F"/>
+  </g>
+  <g transform="translate(365 338)">
+    <path d="M0 40h80v18a42 42 0 0 1-42 42h-4A34 34 0 0 1 0 66V40Z" fill="#F4F4EF" stroke="#111110" stroke-width="5"/>
+    <path d="M80 52h14a17 17 0 0 1 0 34H79" fill="none" stroke="#111110" stroke-width="5"/>
+    <path d="M22 26c-9-10 9-14 0-26M46 26c-9-10 9-14 0-26" fill="none" stroke="#111110" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="m440 92 8 20 20 8-20 8-8 20-8-20-20-8 20-8 8-20Z" fill="#111110"/>
+  <circle cx="98" cy="356" r="9" fill="#111110"/>
+  <circle cx="466" cy="448" r="6" fill="#111110"/>
+</svg>

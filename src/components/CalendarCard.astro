@@ -1,0 +1,160 @@
+---
+import Icon from './Icon.astro';
+import { SITE } from '../config';
+---
+
+<section
+  class="bento-card calendar-card"
+  id="calendar-card"
+  data-tz={SITE.profile.timezone}
+  aria-labelledby="cal-title"
+>
+  <div class="calendar-head">
+    <div>
+      <span class="kicker">Month</span>
+      <h2 class="calendar-title" id="cal-title">
+        本月
+        <small id="cal-en">MONTH</small>
+      </h2>
+    </div>
+    <div class="calendar-nav">
+      <button type="button" id="cal-prev" aria-label="上个月">
+        <Icon name="chevron-left" size={12} />
+      </button>
+      <span id="cal-year">----</span>
+      <button type="button" id="cal-next" aria-label="下个月">
+        <Icon name="chevron-right" size={12} />
+      </button>
+    </div>
+  </div>
+
+  <div class="calendar-grid" id="cal-grid" role="grid" aria-label="月历">
+    <p class="mono">正在整理日历…</p>
+  </div>
+
+  <p class="calendar-note">今天也适合开始。</p>
+</section>
+
+<script>
+  const card = document.getElementById('calendar-card');
+  const grid = document.getElementById('cal-grid');
+  const titleEl = document.getElementById('cal-title');
+  const enEl = document.getElementById('cal-en');
+  const yearEl = document.getElementById('cal-year');
+  const prev = document.getElementById('cal-prev');
+  const next = document.getElementById('cal-next');
+
+  const timezone = card?.dataset.tz || 'Asia/Shanghai';
+  const monthsZh = [
+    '一月',
+    '二月',
+    '三月',
+    '四月',
+    '五月',
+    '六月',
+    '七月',
+    '八月',
+    '九月',
+    '十月',
+    '十一月',
+    '十二月',
+  ];
+  const monthsEn = [
+    'JANUARY',
+    'FEBRUARY',
+    'MARCH',
+    'APRIL',
+    'MAY',
+    'JUNE',
+    'JULY',
+    'AUGUST',
+    'SEPTEMBER',
+    'OCTOBER',
+    'NOVEMBER',
+    'DECEMBER',
+  ];
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+
+  const todayParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date());
+  const pick = (type: string) =>
+    Number(todayParts.find((part) => part.type === type)?.value ?? 0);
+
+  const today = { year: pick('year'), month: pick('month'), day: pick('day') };
+  let viewYear = today.year;
+  let viewMonth = today.month - 1;
+
+  const render = () => {
+    if (!grid) return;
+    const fragment = document.createDocumentFragment();
+
+    for (const day of weekdays) {
+      const head = document.createElement('div');
+      head.className = 'cal-dow';
+      head.setAttribute('role', 'columnheader');
+      head.textContent = day;
+      fragment.appendChild(head);
+    }
+
+    const firstWeekday = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+    for (let i = 0; i < firstWeekday; i += 1) {
+      const blank = document.createElement('div');
+      blank.className = 'cal-day is-blank';
+      blank.setAttribute('aria-hidden', 'true');
+      fragment.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const cell = document.createElement('div');
+      cell.className = 'cal-day';
+      cell.setAttribute('role', 'gridcell');
+      if (
+        viewYear === today.year &&
+        viewMonth === today.month - 1 &&
+        day === today.day
+      ) {
+        cell.classList.add('is-today');
+        cell.setAttribute('aria-current', 'date');
+      }
+      cell.textContent = String(day);
+      fragment.appendChild(cell);
+    }
+
+    grid.replaceChildren(fragment);
+
+    if (titleEl) {
+      titleEl.textContent = monthsZh[viewMonth] ?? '';
+      const small = document.createElement('small');
+      small.id = 'cal-en';
+      small.textContent = monthsEn[viewMonth] ?? '';
+      titleEl.appendChild(small);
+    }
+    if (yearEl) yearEl.textContent = String(viewYear);
+  };
+
+  prev?.addEventListener('click', () => {
+    viewMonth -= 1;
+    if (viewMonth < 0) {
+      viewMonth = 11;
+      viewYear -= 1;
+    }
+    render();
+  });
+
+  next?.addEventListener('click', () => {
+    viewMonth += 1;
+    if (viewMonth > 11) {
+      viewMonth = 0;
+      viewYear += 1;
+    }
+    render();
+  });
+
+  render();
+</script>

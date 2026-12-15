@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0v80" fill="none" stroke="#D8F45F" stroke-width="1" opacity=".12"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="750" fill="#111110"/>
+  <rect width="1000" height="750" fill="url(#grid)"/>
+  <circle cx="500" cy="370" r="248" fill="none" stroke="#D8F45F" stroke-width="2"/>
+  <circle cx="500" cy="370" r="168" fill="none" stroke="#D8F45F" stroke-width="1.4" opacity=".65"/>
+  <circle cx="500" cy="370" r="94" fill="none" stroke="#D8F45F" stroke-width="1" opacity=".35"/>
+  <path d="M180 370h640M500 110v520" stroke="#D8F45F" stroke-width="1" opacity=".45"/>
+  <circle cx="500" cy="370" r="16" fill="#D8F45F"/>
+  <rect width="1000" height="750" filter="url(#grain)" opacity=".06"/>
+</svg>

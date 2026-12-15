@@ -1,0 +1,40 @@
+---
+import { formatDotDate } from '../utils/formatDate';
+import { postUrl, tagUrl, type Post } from '../utils/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+  posts.length === 0 ? (
+    <p class="empty-state">这里还没有文章。</p>
+  ) : (
+    <ul class="post-list">
+      {posts.map((post) => (
+        <li class="post-item">
+          <time class="post-date" datetime={post.data.pubDate.toISOString()}>
+            {formatDotDate(post.data.pubDate)}
+          </time>
+          <div class="post-body">
+            <h3 class="post-title">
+              <a href={postUrl(post)}>{post.data.title}</a>
+            </h3>
+            {post.data.tags.length > 0 && (
+              <div class="post-tags">
+                {post.data.tags.map((tag) => (
+                  <a class="tag" href={tagUrl(tag)}>
+                    {tag}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}

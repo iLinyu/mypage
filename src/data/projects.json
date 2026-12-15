@@ -1,0 +1,10 @@
+[
+  {
+    "name": "lin 的笔记本",
+    "description": "用 Astro 搭建的静态个人空间。文章、相册、音乐与所有小心思，都收在这张纸上。",
+    "href": "https://github.com/",
+    "label": "持续更新",
+    "cover": "/projects/blog.svg",
+    "tags": ["Astro", "静态站", "设计"]
+  }
+]

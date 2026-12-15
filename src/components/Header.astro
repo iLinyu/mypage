@@ -1,0 +1,52 @@
+---
+import { SITE } from '../config';
+import Icon from './Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname;
+
+function isActive(href: string): boolean {
+  if (href === '/') return path === '/';
+  if (href === '/archive/') {
+    return (
+      path.startsWith('/archive') ||
+      path.startsWith('/posts/') ||
+      path.startsWith('/tags/')
+    );
+  }
+  return path.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label={`${SITE.title} — 回到首页`} data-edit="site.wordmark">
+      {SITE.wordmark}<span class="wordmark-dot" aria-hidden="true"></span>
+    </a>
+
+    <nav class="main-nav" aria-label="主导航">
+      {
+        SITE.nav.map((item) => (
+          <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="header-actions">
+      <span class="location" data-edit="profile.location">
+        <span class="location-dot" aria-hidden="true"></span>
+        {SITE.profile.location}
+      </span>
+      <a class="icon-btn" href="/search/" aria-label="搜索文章" title="搜索文章">
+        <Icon name="search" size={17} />
+      </a>
+      <ThemeToggle />
+      <a class="btn btn-primary btn-small" href="/about/">
+        联系我
+        <Icon name="arrow-up-right" size={14} />
+      </a>
+    </div>
+  </div>
+</header>
