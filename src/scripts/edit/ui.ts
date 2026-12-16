@@ -50,8 +50,12 @@ export function openModal(title: string): ModalHandle {
 
   document.body.appendChild(el);
   el.addEventListener('click', (e) => {
-    // 点击面板外缘（非面板内）关闭
-    if (!panel.contains(e.target as Node)) close();
+    // 点击面板外缘（非面板内）关闭。
+    // 行内按钮（删除/上移/下移）会在事件冒泡完成前把自己从 DOM 移除，
+    // 此时 e.target 已脱离文档，panel.contains 为 false 会误关弹窗，
+    // 所以额外要求 target 仍属于 modal 本身。
+    const target = e.target as Node;
+    if (!panel.contains(target) && el.contains(target)) close();
   });
   return { el, body, close };
 }
