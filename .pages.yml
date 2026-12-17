@@ -165,6 +165,11 @@ content:
       - name: heroAlt
         label: 插画说明
         type: string
+      - name: stickerImage
+        label: 标题右侧贴纸（留空则不显示）
+        type: image
+        options:
+          media: images
 
   - name: music
     label: 音乐

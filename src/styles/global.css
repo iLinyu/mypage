@@ -1031,6 +1031,8 @@ a.bento-card:hover {
 }
 
 .hero-title {
+  position: relative;
+  width: fit-content;
   margin: 0.2rem 0 1rem;
   font-family: var(--font-display);
   font-size: clamp(2.2rem, 3.7vw, 3.35rem);
@@ -1038,6 +1040,19 @@ a.bento-card:hover {
   line-height: 1.12;
   letter-spacing: -0.025em;
   text-wrap: balance;
+}
+
+.hero-sticker {
+  position: absolute;
+  top: -0.95rem;
+  left: calc(100% + 0.55rem);
+  width: 132px;
+  height: auto;
+  max-width: none;
+  transform: rotate(8deg);
+  transform-origin: 50% 60%;
+  filter: drop-shadow(0 8px 12px rgba(17, 17, 16, 0.22));
+  user-select: none;
 }
 
 .hero-bio {
@@ -1844,6 +1859,12 @@ a.bento-card:hover {
 
   .hero-title {
     font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+
+  .hero-sticker {
+    top: -0.6rem;
+    left: calc(100% + 0.4rem);
+    width: 96px;
   }
 
   .photo-card {

@@ -10,5 +10,6 @@
   "headlineHighlight": "留在这里。",
   "bio": "我是 lin，一个写代码也写字的人。这里放着我的文章、相册和日常收集。",
   "heroImage": "/images/hero.svg",
-  "heroAlt": "台灯、笔记本与终端组成的插画"
+  "heroAlt": "台灯、笔记本与终端组成的插画",
+  "stickerImage": "/images/dragon-sticker.png"
 }

@@ -54,6 +54,18 @@ const runningDays = Math.max(
                 <span class="hl" data-edit="profile.headlineHighlight">
                   {SITE.profile.headlineHighlight}
                 </span>
+                {
+                  SITE.profile.stickerImage && (
+                    <img
+                      class="hero-sticker"
+                      src={SITE.profile.stickerImage}
+                      alt=""
+                      aria-hidden="true"
+                      loading="eager"
+                      data-edit-image="profile.stickerImage"
+                    />
+                  )
+                }
               </h1>
               <p class="hero-bio" data-edit="profile.bio">{SITE.profile.bio}</p>
               <div class="hero-actions">

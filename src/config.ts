@@ -60,6 +60,8 @@ export interface Profile {
   bio: string;
   heroImage: string;
   heroAlt: string;
+  /** 首页标题右侧的贴纸图片，留空则不显示 */
+  stickerImage: string;
 }
 
 export interface SiteConfig {
