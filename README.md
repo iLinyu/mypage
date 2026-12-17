@@ -221,6 +221,7 @@ astro build && pagefind --site dist
 - 把音频放进 `public/music/`，更新每首歌的 `url` 与 `cover`
 - 默认不自动播放；支持播放/暂停、上一首、下一首、点击进度条跳转、方向键 ±5 秒
 - 播放器带 `transition:persist`，配合站点启用的 ClientRouter 客户端路由，切换页面时音频不中断
+- `functions/music/_middleware.ts` 为 `/music/*` 补上 HTTP Range（206）支持：Cloudflare Pages 的静态资源本身会忽略 Range 请求，而 iOS Safari / WKWebView 播放音频要求 206，否则手机端点了没反应
 - `public/music/demo-*.wav` 只是示例，可以删除
 - 建议使用原创、已获授权或采用开放许可的音频
 
