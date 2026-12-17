@@ -179,6 +179,14 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         if (tracks.length > 0) {
           loadTrack(0, false);
         }
+
+        // 自愈：若换页后新文档没有渲染播放器（例如抓到了旧版/异常页面，
+        // persist 配对失败时旧节点会被整体丢弃），把仍持有播放状态的节点挂回去。
+        document.addEventListener('astro:after-swap', () => {
+          if (section && !document.getElementById('music-widget')) {
+            document.body.appendChild(section);
+          }
+        });
       </script>
     </section>
   )
