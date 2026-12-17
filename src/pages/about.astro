@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
-import MusicCard from '../components/MusicCard.astro';
 import { SITE } from '../config';
 
 const socials = SITE.social;
@@ -61,10 +60,6 @@ const since = SITE.profile.since.replaceAll('-', '.');
       <p>
         如果文章里有错误，或者只是想聊聊，欢迎通过页面顶部的链接找到我。邮件通常比社交平台更容易收到回复。
       </p>
-    </div>
-
-    <div class="about-music">
-      <MusicCard />
     </div>
   </div>
 </BaseLayout>

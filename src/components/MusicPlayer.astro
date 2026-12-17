@@ -1,0 +1,185 @@
+---
+// 悬浮音乐播放器：挂在 BaseLayout，全站常驻。
+// transition:persist + ClientRouter 保证切换页面时 DOM 与 <audio> 不销毁，播放不中断。
+import Icon from './Icon.astro';
+import { SITE } from '../config';
+
+const { playlist } = SITE.music;
+const firstTrack = playlist[0];
+const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
+---
+
+{
+  firstTrack && (
+    <section
+      class="music-widget"
+      id="music-widget"
+      transition:persist
+      data-pagefind-ignore
+      aria-label="音乐播放器"
+    >
+      <div class="mw-top">
+        <img
+          class="mw-cover"
+          id="mw-cover"
+          src={firstTrack.cover}
+          alt=""
+          loading="lazy"
+        />
+        <div class="mw-info" data-edit-array="music.playlist">
+          <p class="mw-title" id="mw-title">{firstTrack.name}</p>
+          <p class="mw-artist" id="mw-artist">{firstTrack.artist}</p>
+        </div>
+        <div class="mw-controls">
+          <button type="button" id="mw-prev" aria-label="上一首">
+            <Icon name="prev" size={13} />
+          </button>
+          <button type="button" class="mw-main" id="mw-toggle" aria-label="播放">
+            <Icon name="play" size={15} class="play-icon" />
+            <Icon name="pause" size={15} class="pause-icon" />
+          </button>
+          <button type="button" id="mw-next" aria-label="下一首">
+            <Icon name="next" size={13} />
+          </button>
+        </div>
+      </div>
+
+      <div class="mw-progress">
+        <div
+          class="mw-bar"
+          id="mw-bar"
+          role="slider"
+          tabindex="0"
+          aria-label="播放进度"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <span class="mw-fill" id="mw-fill"></span>
+        </div>
+        <div class="mw-time">
+          <span id="mw-current">0:00</span>
+          <span id="mw-duration">0:00</span>
+        </div>
+      </div>
+
+      <script type="application/json" id="mw-playlist" set:html={playlistJson}></script>
+      <script>
+        const section = document.getElementById('music-widget');
+        const data = document.getElementById('mw-playlist');
+        const audio = new Audio();
+        audio.preload = 'metadata';
+
+        const cover = document.getElementById('mw-cover') as HTMLImageElement | null;
+        const title = document.getElementById('mw-title');
+        const artist = document.getElementById('mw-artist');
+        const toggle = document.getElementById('mw-toggle') as HTMLButtonElement | null;
+        const prev = document.getElementById('mw-prev');
+        const next = document.getElementById('mw-next');
+        const fill = document.getElementById('mw-fill');
+        const bar = document.getElementById('mw-bar');
+        const currentEl = document.getElementById('mw-current');
+        const durationEl = document.getElementById('mw-duration');
+
+        const tracks = JSON.parse(data?.textContent || '[]') as {
+          name: string;
+          artist: string;
+          url: string;
+          cover: string;
+        }[];
+
+        let index = 0;
+
+        const formatTime = (value: number) => {
+          if (!Number.isFinite(value) || value < 0) return '0:00';
+          const minutes = Math.floor(value / 60);
+          const seconds = Math.floor(value % 60);
+          return `${minutes}:${String(seconds).padStart(2, '0')}`;
+        };
+
+        const setPlaying = (playing: boolean) => {
+          section?.classList.toggle('is-playing', playing);
+          toggle?.setAttribute('aria-label', playing ? '暂停' : '播放');
+        };
+
+        const paintProgress = () => {
+          const ratio = audio.duration ? audio.currentTime / audio.duration : 0;
+          if (fill) fill.style.width = `${Math.min(100, ratio * 100)}%`;
+          if (currentEl) currentEl.textContent = formatTime(audio.currentTime);
+          bar?.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        };
+
+        const loadTrack = (nextIndex: number, autoplay: boolean) => {
+          if (tracks.length === 0) return;
+          index = (nextIndex + tracks.length) % tracks.length;
+          const track = tracks[index];
+          audio.src = track.url;
+          if (cover) cover.src = track.cover;
+          if (title) title.textContent = track.name;
+          if (artist) artist.textContent = track.artist;
+          if (fill) fill.style.width = '0%';
+          if (currentEl) currentEl.textContent = '0:00';
+          if (durationEl) durationEl.textContent = '0:00';
+          if (autoplay) {
+            audio.play().then(
+              () => setPlaying(true),
+              () => setPlaying(false),
+            );
+          }
+        };
+
+        if (toggle) {
+          toggle.addEventListener('click', () => {
+            if (audio.paused) {
+              audio.play().then(
+                () => setPlaying(true),
+                () => setPlaying(false),
+              );
+            } else {
+              audio.pause();
+              setPlaying(false);
+            }
+          });
+        }
+
+        prev?.addEventListener('click', () => {
+          loadTrack(index - 1, !audio.paused);
+        });
+
+        next?.addEventListener('click', () => {
+          loadTrack(index + 1, !audio.paused);
+        });
+
+        audio.addEventListener('timeupdate', paintProgress);
+        audio.addEventListener('loadedmetadata', () => {
+          if (durationEl) durationEl.textContent = formatTime(audio.duration);
+        });
+        audio.addEventListener('ended', () => {
+          loadTrack(index + 1, true);
+        });
+
+        bar?.addEventListener('click', (event) => {
+          if (!audio.duration) return;
+          const rect = bar.getBoundingClientRect();
+          const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+          audio.currentTime = ratio * audio.duration;
+          paintProgress();
+        });
+
+        bar?.addEventListener('keydown', (event) => {
+          if (!audio.duration) return;
+          if (event.key === 'ArrowRight') {
+            audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+          } else if (event.key === 'ArrowLeft') {
+            audio.currentTime = Math.max(0, audio.currentTime - 5);
+          }
+          paintProgress();
+        });
+
+        if (tracks.length > 0) {
+          loadTrack(0, false);
+        }
+      </script>
+    </section>
+  )
+}

@@ -938,18 +938,14 @@ a.bento-card:hover {
   min-height: 340px;
 }
 
-.music-bento {
-  grid-column: span 5;
-  min-height: 280px;
-}
-
+/* 音乐卡片已改为左下角悬浮播放器，原 music-bento 占位并入下面两卡 */
 .stats-card {
-  grid-column: span 4;
+  grid-column: span 7;
   min-height: 280px;
 }
 
 .gallery-card {
-  grid-column: span 3;
+  grid-column: span 5;
   min-height: 280px;
   text-decoration: none;
   color: var(--ink);
@@ -1483,187 +1479,88 @@ a.bento-card:hover {
   color: var(--muted);
 }
 
-/* ---- Music player ---- */
+/* ---- Music widget（左下角悬浮播放器）---- */
 
-.music-bento .card-head {
-  align-items: center;
+.music-widget {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 100;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 0.65rem 0.8rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--ink);
 }
 
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-
-.eq span {
-  width: 2px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line-strong);
-}
-
-.music-bento.is-playing .eq span {
-  background: var(--lime-deep);
-  animation: eq-bounce 0.9s ease-in-out infinite alternate;
-}
-
-.music-bento.is-playing .eq span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.music-bento.is-playing .eq span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.music-bento.is-playing .eq span:nth-child(4) {
-  animation-delay: 0.45s;
-}
-
-@keyframes eq-bounce {
-  from {
-    height: 3px;
-  }
-  to {
-    height: 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .music-bento.is-playing .eq span {
-    animation: none;
-  }
-}
-
-.player {
+.mw-top {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) auto;
-  gap: 0.9rem;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 0.7rem;
   align-items: center;
-  margin-top: 0.35rem;
 }
 
-.player-cover {
-  width: 68px;
-  height: 68px;
-  border-radius: 12px;
+.mw-cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   border: 1px solid var(--line);
   object-fit: cover;
   background: var(--card-soft);
 }
 
-.player-info {
+.music-widget.is-playing .mw-cover {
+  animation: mw-spin 10s linear infinite;
+}
+
+@keyframes mw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-widget.is-playing .mw-cover {
+    animation: none;
+  }
+}
+
+.mw-info {
   min-width: 0;
 }
 
-.player-title {
+.mw-title {
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player-artist {
+.mw-artist {
   overflow: hidden;
-  margin-top: 0.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.player-progress {
-  margin-top: 0.7rem;
-}
-
-.player-bar {
-  position: relative;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--line);
-  cursor: pointer;
-}
-
-.player-fill {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ink);
-  transition: width 0.15s linear;
-}
-
-.player-time {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.3rem;
+  margin-top: 0.05rem;
   font-family: var(--font-mono);
   font-size: 0.58rem;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.player-main {
-  display: grid;
-  place-items: center;
-  width: 2.9rem;
-  height: 2.9rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--card);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.player-main:hover {
-  background: var(--lime);
-  color: #111110;
-  transform: scale(1.04);
-}
-
-.player-main svg {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.player-main .pause-icon {
-  display: none;
-}
-
-.music-bento.is-playing .player-main .play-icon {
-  display: none;
-}
-
-.music-bento.is-playing .player-main .pause-icon {
-  display: block;
-}
-
-.player-foot {
+.mw-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-top: 0.9rem;
+  gap: 0.3rem;
 }
 
-.player-controls {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.player-controls button {
+.mw-controls button {
   display: grid;
   place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
+  width: 1.7rem;
+  height: 1.7rem;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
@@ -1673,40 +1570,64 @@ a.bento-card:hover {
   transition: border-color 0.2s ease, color 0.2s ease;
 }
 
-.player-controls button:hover {
+.mw-controls button:hover {
   border-color: var(--ink);
   color: var(--ink);
 }
 
-.player-controls svg {
-  width: 0.8rem;
-  height: 0.8rem;
+.mw-controls .mw-main {
+  border: 0;
+  background: var(--ink);
+  color: var(--card);
 }
 
-.player-links {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.player-links a {
-  display: grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.player-links a:hover {
+.mw-controls .mw-main:hover {
   background: var(--lime);
   color: #111110;
 }
 
-.player-links svg {
-  width: 0.9rem;
-  height: 0.9rem;
+.mw-main .pause-icon {
+  display: none;
+}
+
+.music-widget.is-playing .mw-main .play-icon {
+  display: none;
+}
+
+.music-widget.is-playing .mw-main .pause-icon {
+  display: block;
+}
+
+.mw-progress {
+  margin-top: 0.55rem;
+}
+
+.mw-bar {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.mw-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width 0.15s linear;
+}
+
+.mw-time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Stats & links ---- */
@@ -1838,6 +1759,7 @@ a.bento-card:hover {
 
   .hero-card,
   .posts-card,
+  .stats-card,
   .gallery-card {
     grid-column: span 2;
   }
@@ -1847,7 +1769,6 @@ a.bento-card:hover {
   .posts-card,
   .project-card,
   .calendar-card,
-  .music-bento,
   .stats-card,
   .gallery-card {
     min-height: 0;
@@ -1867,7 +1788,6 @@ a.bento-card:hover {
     min-height: 320px;
   }
 
-  .music-bento,
   .stats-card {
     min-height: 280px;
   }
@@ -1901,7 +1821,6 @@ a.bento-card:hover {
   .posts-card,
   .project-card,
   .calendar-card,
-  .music-bento,
   .stats-card,
   .gallery-card {
     grid-column: span 1;
@@ -2233,22 +2152,6 @@ a.bento-card:hover {
 .about-links svg {
   width: 0.85rem;
   height: 0.85rem;
-}
-
-.about-music {
-  margin-top: 2.5rem;
-}
-
-.about-music .music-bento {
-  min-height: 0;
-  background: var(--card-soft);
-  box-shadow: none;
-}
-
-.music-empty {
-  padding: 1rem 0;
-  color: var(--muted);
-  font-size: 0.88rem;
 }
 
 @media (max-width: 640px) {

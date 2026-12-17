@@ -2,7 +2,7 @@
 
 一个白底、青柠、墨黑的个人技术空间：首页是 Bento 卡片组成的「个人主页」，文章页保持安静的阅读排版。Astro 静态生成、Markdown 写作、站内搜索、评论、相册与音乐播放器，并针对中国大陆访问做了取舍。
 
-- **首页 Bento**：个人介绍、特色照片、本地时间、最新文章、项目、日历、音乐、统计、相册预览
+- **首页 Bento**：个人介绍、特色照片、本地时间、最新文章、项目、日历、统计、相册预览
 - **文章体验**：代码高亮与复制、自动目录与滚动高亮、阅读时间、上下篇、标签、归档
 - **相册**：独立 `/photos/` 页，网格布局 + 原生灯箱预览
 - **项目 / 友链**：`/projects/`、`/friends/` 页，均由数据驱动
@@ -12,7 +12,7 @@
 - **站内搜索**：Pagefind 构建时生成，零外部服务
 - **评论**：Twikoo（腾讯云开发环境）；未配置时优雅降级
 - **订阅与 SEO**：RSS、sitemap、robots.txt、Open Graph、JSON-LD
-- **音乐**：自绘 mini player，本地音频，不自动播放
+- **音乐**：左下角悬浮 mini player，全站常驻；站点启用了客户端路由（ClientRouter），切换页面不中断播放
 - **大陆友好**：字体、搜索、播放器、评论前端全部本地打包，不依赖 Google Fonts / jsDelivr / unpkg
 
 ## 本地开发
@@ -216,10 +216,11 @@ astro build && pagefind --site dist
 
 ## 音乐播放器
 
-首页与关于页使用自绘的 mini player，歌单配置在 `src/data/music.json`（或 Pages CMS「音乐」）：
+左下角悬浮的自绘 mini player（`src/components/MusicPlayer.astro`，挂在 `BaseLayout`，全站常驻），歌单配置在 `src/data/music.json`（或 Pages CMS「音乐」）：
 
 - 把音频放进 `public/music/`，更新每首歌的 `url` 与 `cover`
-- 默认不自动播放；支持播放/暂停、上一首、下一首、点击进度条跳转
+- 默认不自动播放；支持播放/暂停、上一首、下一首、点击进度条跳转、方向键 ±5 秒
+- 播放器带 `transition:persist`，配合站点启用的 ClientRouter 客户端路由，切换页面时音频不中断
 - `public/music/demo-*.wav` 只是示例，可以删除
 - 建议使用原创、已获授权或采用开放许可的音频
 

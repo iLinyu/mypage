@@ -3,7 +3,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import TimeCard from '../components/TimeCard.astro';
 import CalendarCard from '../components/CalendarCard.astro';
-import MusicCard from '../components/MusicCard.astro';
 import { SITE } from '../config';
 import { getPublishedPosts, postUrl } from '../utils/posts';
 import { formatMonthDay } from '../utils/formatDate';
@@ -175,8 +174,6 @@ const runningDays = Math.max(
         </section>
 
         <CalendarCard />
-
-        <MusicCard />
 
         <section class="bento-card stats-card" aria-labelledby="stats-title">
           <div class="card-head">

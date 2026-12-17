@@ -6,9 +6,11 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '../styles/global.css';
 
+import { ClientRouter } from 'astro:transitions';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import EditMode from '../components/edit/EditMode.astro';
+import MusicPlayer from '../components/MusicPlayer.astro';
 import { SITE } from '../config';
 
 interface Props {
@@ -48,8 +50,11 @@ const ogImageUrl = new URL(ogImage, siteUrl).href;
     <meta name="author" content={SITE.author} />
     <meta name="theme-color" content="#f3f3ef" />
 
-    <!-- 在样式生效前确定主题，避免闪烁 -->
-    <script is:inline>
+    <!-- 客户端路由：页面切换为 SPA 导航，配合 transition:persist 让播放器不断播 -->
+    <ClientRouter />
+
+    <!-- 在样式生效前确定主题，避免闪烁。data-astro-rerun：SPA 换页会重置 <html> 属性，需每次重跑 -->
+    <script is:inline data-astro-rerun>
       (() => {
         let stored = null;
         try {
@@ -105,5 +110,6 @@ const ogImageUrl = new URL(ogImage, siteUrl).href;
     </main>
     <Footer />
     <EditMode />
+    <MusicPlayer />
   </body>
 </html>

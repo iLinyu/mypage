@@ -102,6 +102,11 @@ const MANAGE_ITEMS: { label: string; hint: string; action: () => Promise<void> }
   },
 ];
 
+/** 编辑 UI 的挂载点：persist 的 #edit-root，换页不销毁；兜底 body */
+function editRoot(): HTMLElement {
+  return document.getElementById('edit-root') ?? document.body;
+}
+
 function mountDock(login: string): void {
   const wrap = document.createElement('div');
   wrap.className = 'edit-dock-wrap';
@@ -111,7 +116,7 @@ function mountDock(login: string): void {
     <button type="button" class="edit-dock-btn edit-dock-toggle" title="切换编辑模式">✎ 编辑</button>
     <button type="button" class="edit-dock-btn" data-dock="manage" title="内容管理">管理</button>
     <span class="edit-dock-user">@${login}</span>
-    <a class="edit-dock-btn" href="/auth/logout" title="退出登录">退出</a>
+    <a class="edit-dock-btn" href="/auth/logout" data-astro-reload title="退出登录">退出</a>
   `;
   wrap.appendChild(dock);
 
@@ -165,7 +170,7 @@ function mountDock(login: string): void {
     window.setTimeout(() => document.addEventListener('click', closeMenu), 0);
   });
 
-  document.body.appendChild(wrap);
+  editRoot().appendChild(wrap);
   syncToggle();
 }
 
@@ -297,12 +302,17 @@ async function openPostField(anchor: HTMLElement, desc: string): Promise<void> {
 /** 入口：boot.ts 在 /api/me 通过后调用。CSS 以 ?inline 打进本模块，随动态加载注入。 */
 export async function mountEditor(login: string, mock: boolean): Promise<void> {
   const css = (await import('../../styles/edit.css?inline')) as { default: string };
+  // head 在 SPA 换页时会被整体替换，样式注入到 persist 的挂载点里才能跨页存活
   const style = document.createElement('style');
   style.textContent = css.default;
-  document.head.appendChild(style);
+  editRoot().appendChild(style);
 
   setMockMode(mock);
   mountDock(login);
   if (localStorage.getItem(STORAGE_KEY) === '1') setEditMode(true);
   document.addEventListener('click', (e) => void onDocumentClick(e));
+  // SPA 换页会重置 <html> 属性（含 edit-mode 类），换页后重新应用开关状态
+  document.addEventListener('astro:after-swap', () => {
+    if (localStorage.getItem(STORAGE_KEY) === '1') setEditMode(true);
+  });
 }

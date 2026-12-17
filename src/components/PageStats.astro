@@ -13,19 +13,19 @@ const enabled = SITE.analytics.busuanzi;
       <script
         is:inline
         async
+        data-astro-rerun
         src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"
       ></script>
-      <script is:inline>
-        // 不蒜子偶尔不可用；加载失败时不要把「— 次」留在页面上
-        window.addEventListener('load', function () {
-          window.setTimeout(function () {
-            var value = document.getElementById('busuanzi_value_page_pv');
-            if (value && value.textContent === '—') {
-              var stats = value.closest('.post-stats');
-              if (stats) stats.style.display = 'none';
-            }
-          }, 4000);
-        });
+      <script is:inline data-astro-rerun>
+        // 不蒜子偶尔不可用；加载失败时不要把「— 次」留在页面上。
+        // 直接 setTimeout：SPA 换页时 load 事件不会再次触发。
+        window.setTimeout(function () {
+          var value = document.getElementById('busuanzi_value_page_pv');
+          if (value && value.textContent === '—') {
+            var stats = value.closest('.post-stats');
+            if (stats) stats.style.display = 'none';
+          }
+        }, 4000);
       </script>
     </>
   )

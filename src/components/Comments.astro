@@ -12,16 +12,23 @@ const envId = SITE.twikooEnvId.trim();
       <>
         <div id="tcomment" data-env-id={envId}></div>
         <script is:inline defer src="/vendor/twikoo.all.min.js"></script>
-        <script is:inline>
-          document.addEventListener('DOMContentLoaded', function () {
+        <script is:inline data-astro-rerun>
+          // SPA 换页后 inline 脚本按内容去重不会重跑，data-astro-rerun 强制每次进入文章页重新初始化。
+          // 首次加载时 twikoo 还没执行完（defer），等 DOMContentLoaded；换页时已就绪，直接初始化。
+          function initTwikoo() {
             var container = document.getElementById('tcomment');
-            if (container && window.twikoo) {
-              window.twikoo.init({
-                envId: container.getAttribute('data-env-id'),
-                el: '#tcomment',
-              });
-            }
-          });
+            if (!container || !window.twikoo) return;
+            if (container.dataset.inited === '1') return;
+            container.dataset.inited = '1';
+            window.twikoo.init({
+              envId: container.getAttribute('data-env-id'),
+              el: '#tcomment',
+            });
+          }
+          initTwikoo();
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initTwikoo);
+          }
         </script>
       </>
     ) : (

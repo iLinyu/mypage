@@ -25,35 +25,52 @@ const zoneLabel = timezone.replace('_', ' ').toUpperCase();
 </aside>
 
 <script>
-  const clock = document.getElementById('local-clock');
-  const dateEl = document.getElementById('local-date');
-  const timezone = clock?.dataset.timezone || 'Asia/Shanghai';
+  // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化；
+  // 离开首页后旧时钟节点被丢弃，定时器在检测到节点脱离文档后自行停止。
+  let timer = 0;
 
-  const timeFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  const isoFmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const weekdayFmt = new Intl.DateTimeFormat('zh-CN', {
-    timeZone: timezone,
-    weekday: 'long',
-  });
+  const init = () => {
+    const clock = document.getElementById('local-clock');
+    const dateEl = document.getElementById('local-date');
+    if (!clock || clock.dataset.bound === '1') return;
+    clock.dataset.bound = '1';
+    window.clearInterval(timer);
 
-  const update = () => {
-    const now = new Date();
-    if (clock) clock.textContent = timeFmt.format(now);
-    if (dateEl) {
-      dateEl.textContent = `${isoFmt.format(now).replaceAll('-', '.')} · ${weekdayFmt.format(now)}`;
-    }
+    const timezone = clock.dataset.timezone || 'Asia/Shanghai';
+
+    const timeFmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    const isoFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const weekdayFmt = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: timezone,
+      weekday: 'long',
+    });
+
+    const update = () => {
+      if (!clock.isConnected) {
+        window.clearInterval(timer);
+        return;
+      }
+      const now = new Date();
+      clock.textContent = timeFmt.format(now);
+      if (dateEl) {
+        dateEl.textContent = `${isoFmt.format(now).replaceAll('-', '.')} · ${weekdayFmt.format(now)}`;
+      }
+    };
+
+    update();
+    timer = window.setInterval(update, 15000);
   };
 
-  update();
-  window.setInterval(update, 15000);
+  init();
+  document.addEventListener('astro:page-load', init);
 </script>

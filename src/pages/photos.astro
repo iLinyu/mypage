@@ -56,28 +56,36 @@ const photos = SITE.photos;
   </dialog>
 
   <script>
-    const dialog = document.getElementById('lightbox') as HTMLDialogElement | null;
-    const image = document.getElementById('lightbox-img') as HTMLImageElement | null;
-    const caption = document.getElementById('lightbox-caption-text');
-    const date = document.getElementById('lightbox-date');
-    const close = document.getElementById('lightbox-close');
+    // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化
+    const init = () => {
+      const dialog = document.getElementById('lightbox') as HTMLDialogElement | null;
+      const image = document.getElementById('lightbox-img') as HTMLImageElement | null;
+      const caption = document.getElementById('lightbox-caption-text');
+      const date = document.getElementById('lightbox-date');
+      const close = document.getElementById('lightbox-close');
+      if (!dialog || dialog.dataset.bound === '1') return;
+      dialog.dataset.bound = '1';
 
-    document.querySelectorAll<HTMLButtonElement>('.photo-open').forEach((button) => {
-      button.addEventListener('click', () => {
-        const src = button.dataset.src;
-        if (!src || !dialog || !image) return;
-        image.src = src;
-        image.alt = button.getAttribute('aria-label') ?? '';
-        if (caption) caption.textContent = button.dataset.caption ?? '';
-        if (date) date.textContent = button.dataset.date ?? '';
-        dialog.showModal();
+      document.querySelectorAll<HTMLButtonElement>('.photo-open').forEach((button) => {
+        button.addEventListener('click', () => {
+          const src = button.dataset.src;
+          if (!src || !dialog || !image) return;
+          image.src = src;
+          image.alt = button.getAttribute('aria-label') ?? '';
+          if (caption) caption.textContent = button.dataset.caption ?? '';
+          if (date) date.textContent = button.dataset.date ?? '';
+          dialog.showModal();
+        });
       });
-    });
 
-    close?.addEventListener('click', () => dialog?.close());
+      close?.addEventListener('click', () => dialog?.close());
 
-    dialog?.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
+      dialog?.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    };
+
+    init();
+    document.addEventListener('astro:page-load', init);
   </script>
 </BaseLayout>

@@ -23,11 +23,15 @@
 </button>
 
 <script>
-  const root = document.documentElement;
-  const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新绑定
+  const init = () => {
+    const root = document.documentElement;
+    const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
-  if (button) {
+    if (!button || button.dataset.bound === '1') return;
+    button.dataset.bound = '1';
+
     const syncLabel = () => {
       const dark = root.dataset.theme === 'dark';
       const label = dark ? '切换到浅色模式' : '切换到深色模式';
@@ -48,5 +52,8 @@
       meta?.setAttribute('content', next === 'dark' ? '#0c0c0a' : '#f3f3ef');
       syncLabel();
     });
-  }
+  };
+
+  init();
+  document.addEventListener('astro:page-load', init);
 </script>

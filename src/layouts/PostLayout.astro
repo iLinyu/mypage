@@ -134,93 +134,107 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   </div>
 
   <script>
-    // ---- 代码块复制按钮 ----
-    const codeBlocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
+    // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化
+    let scrollHandler: (() => void) | null = null;
 
-    codeBlocks.forEach((pre) => {
-      if (pre.parentElement?.classList.contains('code-block')) return;
+    const init = () => {
+      // ---- 代码块复制按钮 ----
+      const codeBlocks = document.querySelectorAll<HTMLPreElement>('.prose pre');
 
-      const wrapper = document.createElement('div');
-      wrapper.className = 'code-block';
-      pre.parentNode?.insertBefore(wrapper, pre);
-      wrapper.appendChild(pre);
+      codeBlocks.forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block')) return;
 
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'code-copy';
-      button.textContent = '复制';
-      button.setAttribute('aria-label', '复制代码');
-      wrapper.appendChild(button);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block';
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
 
-      button.addEventListener('click', async () => {
-        const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
-        try {
-          await navigator.clipboard.writeText(code);
-        } catch {
-          const textarea = document.createElement('textarea');
-          textarea.value = code;
-          textarea.setAttribute('readonly', '');
-          textarea.style.position = 'fixed';
-          textarea.style.opacity = '0';
-          document.body.appendChild(textarea);
-          textarea.select();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'code-copy';
+        button.textContent = '复制';
+        button.setAttribute('aria-label', '复制代码');
+        wrapper.appendChild(button);
+
+        button.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
           try {
-            document.execCommand('copy');
+            await navigator.clipboard.writeText(code);
           } catch {
-            /* 忽略：浏览器不支持复制 */
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+              document.execCommand('copy');
+            } catch {
+              /* 忽略：浏览器不支持复制 */
+            }
+            textarea.remove();
           }
-          textarea.remove();
-        }
 
-        button.textContent = '已复制';
-        button.classList.add('is-copied');
-        window.setTimeout(() => {
-          button.textContent = '复制';
-          button.classList.remove('is-copied');
-        }, 1600);
-      });
-    });
-
-    // ---- 目录滚动高亮 ----
-    const tocLinks = Array.from(
-      document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'),
-    );
-
-    if (tocLinks.length > 0) {
-      const targets = tocLinks
-        .map((link) => ({
-          link,
-          el: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-        }))
-        .filter((target): target is { link: HTMLAnchorElement; el: HTMLElement } =>
-          Boolean(target.el),
-        );
-
-      const update = () => {
-        let currentId = targets[0]?.el.id ?? '';
-        for (const target of targets) {
-          if (target.el.getBoundingClientRect().top <= 140) {
-            currentId = target.el.id;
-          }
-        }
-        for (const link of tocLinks) {
-          const id = decodeURIComponent(link.hash.slice(1));
-          link.classList.toggle('is-active', id === currentId);
-        }
-      };
-
-      let ticking = false;
-      const onScroll = () => {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(() => {
-          update();
-          ticking = false;
+          button.textContent = '已复制';
+          button.classList.add('is-copied');
+          window.setTimeout(() => {
+            button.textContent = '复制';
+            button.classList.remove('is-copied');
+          }, 1600);
         });
-      };
+      });
 
-      document.addEventListener('scroll', onScroll, { passive: true });
-      update();
-    }
+      // ---- 目录滚动高亮 ----
+      const tocLinks = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'),
+      );
+
+      if (tocLinks.length > 0) {
+        const targets = tocLinks
+          .map((link) => ({
+            link,
+            el: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+          }))
+          .filter((target): target is { link: HTMLAnchorElement; el: HTMLElement } =>
+            Boolean(target.el),
+          );
+
+        const update = () => {
+          let currentId = targets[0]?.el.id ?? '';
+          for (const target of targets) {
+            if (target.el.getBoundingClientRect().top <= 140) {
+              currentId = target.el.id;
+            }
+          }
+          for (const link of tocLinks) {
+            const id = decodeURIComponent(link.hash.slice(1));
+            link.classList.toggle('is-active', id === currentId);
+          }
+        };
+
+        let ticking = false;
+        const onScroll = () => {
+          if (ticking) return;
+          ticking = true;
+          window.requestAnimationFrame(() => {
+            update();
+            ticking = false;
+          });
+        };
+
+        // 重新初始化前先摘掉上一次的滚动监听，避免泄漏与重复高亮
+        if (scrollHandler) document.removeEventListener('scroll', scrollHandler);
+        scrollHandler = onScroll;
+        document.addEventListener('scroll', onScroll, { passive: true });
+        update();
+      } else if (scrollHandler) {
+        document.removeEventListener('scroll', scrollHandler);
+        scrollHandler = null;
+      }
+    };
+
+    init();
+    document.addEventListener('astro:page-load', init);
   </script>
 </BaseLayout>

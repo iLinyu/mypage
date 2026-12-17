@@ -18,7 +18,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
   </div>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
+    // data-astro-rerun：inline 脚本按内容去重，换页回来不会重跑，强制每次进入搜索页重新初始化
     (function () {
       function showFallback() {
         var target = document.getElementById('search');
