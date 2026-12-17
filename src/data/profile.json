@@ -11,5 +11,8 @@
   "bio": "我是 lin，一个写代码也写字的人。这里放着我的文章、相册和日常收集。",
   "heroImage": "/images/hero-sticker.png",
   "heroAlt": "戴着白色帽子的绿色小怪兽贴纸",
-  "stickerImage": "/images/dragon-sticker.png"
+  "stickerImage": "/images/dragon-sticker.png",
+  "lionSticker": "/images/lion-sticker.png",
+  "courierSticker": "/images/courier-sticker.png",
+  "sparkSticker": "/images/spark-sticker.png"
 }

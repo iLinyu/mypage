@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Sticker from '../components/Sticker.astro';
+import { SITE } from '../config';
 import { formatMonthDay, getYear } from '../utils/formatDate';
 import {
   getPublishedPosts,
@@ -27,6 +29,15 @@ const years = [...byYear.entries()];
       <p class="kicker">Writing · 文章</p>
       <h1>文章</h1>
       <p class="lede">共 {posts.length} 篇文章，按时间排列。写作是时间的刻度。</p>
+      {
+        SITE.profile.courierSticker && (
+          <Sticker
+            class="sticker-archive"
+            src={SITE.profile.courierSticker}
+            editKey="profile.courierSticker"
+          />
+        )
+      }
     </header>
 
     {

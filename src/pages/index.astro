@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Sticker from '../components/Sticker.astro';
 import TimeCard from '../components/TimeCard.astro';
 import CalendarCard from '../components/CalendarCard.astro';
 import { SITE } from '../config';
@@ -56,13 +57,11 @@ const runningDays = Math.max(
                 </span>
                 {
                   SITE.profile.stickerImage && (
-                    <img
+                    <Sticker
                       class="hero-sticker"
                       src={SITE.profile.stickerImage}
-                      alt=""
-                      aria-hidden="true"
-                      loading="eager"
-                      data-edit-image="profile.stickerImage"
+                      editKey="profile.stickerImage"
+                      eager
                     />
                   )
                 }
@@ -178,6 +177,15 @@ const runningDays = Math.max(
                     loading="lazy"
                   />
                 </div>
+                {
+                  SITE.profile.courierSticker && (
+                    <Sticker
+                      class="sticker-project"
+                      src={SITE.profile.courierSticker}
+                      editKey="profile.courierSticker"
+                    />
+                  )
+                }
               </>
             ) : (
               <p class="empty-state">项目位置虚位以待。</p>
@@ -247,6 +255,16 @@ const runningDays = Math.max(
           <p class="gallery-count" data-edit-array="photos">
             {SITE.photos.length} 张照片 · 持续更新
           </p>
+
+          {
+            SITE.profile.lionSticker && (
+              <Sticker
+                class="sticker-gallery"
+                src={SITE.profile.lionSticker}
+                editKey="profile.lionSticker"
+              />
+            )
+          }
         </a>
       </div>
     </div>

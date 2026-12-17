@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Sticker from '../components/Sticker.astro';
 import { SITE } from '../config';
 
 const friends = SITE.friends;
@@ -15,6 +16,15 @@ const email = SITE.social.find((item) => item.icon === 'mail')?.href ?? '/about/
         <h1>友链</h1>
         <p class="lede">一些值得一读的网站和它们的主人。</p>
       </div>
+      {
+        SITE.profile.sparkSticker && (
+          <Sticker
+            class="sticker-intro"
+            src={SITE.profile.sparkSticker}
+            editKey="profile.sparkSticker"
+          />
+        )
+      }
       <span class="count-note" data-edit-array="friends">{friends.length} 个友链</span>
     </header>
 
@@ -44,6 +54,15 @@ const email = SITE.social.find((item) => item.icon === 'mail')?.href ?? '/about/
             写封邮件
             <Icon name="arrow-up-right" size={14} />
           </a>
+          {
+            SITE.profile.courierSticker && (
+              <Sticker
+                class="sticker-friends"
+                src={SITE.profile.courierSticker}
+                editKey="profile.courierSticker"
+              />
+            )
+          }
         </div>
       )
     }

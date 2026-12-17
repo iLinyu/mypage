@@ -1,0 +1,26 @@
+---
+// 装饰贴纸：绝对定位在父容器（需 position: relative）里，悬停放大、待机轻轻漂浮。
+// 具体位置与大小由调用处的 class 通过 --sticker-* 变量控制，见 global.css「贴纸」一节。
+interface Props {
+  src: string;
+  /** 摆放位置 / 大小 / 倾斜角由这个 class 决定（见 global.css 的 .sticker-*） */
+  class?: string;
+  /** 编辑模式字段，如 profile.lionSticker；传入后可在编辑模式下点击换图 */
+  editKey?: string;
+  /** 首屏贴纸用 eager，其余懒加载 */
+  eager?: boolean;
+}
+
+const { src, class: className, editKey, eager = false } = Astro.props;
+---
+
+<img
+  class:list={['sticker', className]}
+  src={src}
+  alt=""
+  aria-hidden="true"
+  loading={eager ? 'eager' : 'lazy'}
+  decoding="async"
+  draggable="false"
+  data-edit-image={editKey}
+/>

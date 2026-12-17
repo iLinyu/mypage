@@ -1042,18 +1042,74 @@ a.bento-card:hover {
   text-wrap: balance;
 }
 
-.hero-sticker {
+/* ---- 贴纸（Sticker 组件）----
+   透明底贴纸绝对定位在容器里：待机时轻轻上下漂浮；鼠标移上去放大、
+   微微歪头并加深投影。位置与尺寸在「贴纸摆放」一节按 class 配置。 */
+
+.sticker {
+  --sticker-size: 104px;
+  --sticker-rotate: 0deg;
+  --sticker-hover-rotate: 4deg;
+  --sticker-lift: -6px;
   position: absolute;
-  top: -0.95rem;
-  left: calc(100% + 0.55rem);
-  width: 132px;
+  z-index: 2;
+  display: block;
+  width: var(--sticker-size);
   height: auto;
   max-width: none;
-  transform: rotate(8deg);
-  transform-origin: 50% 60%;
-  filter: drop-shadow(0 8px 12px rgba(17, 17, 16, 0.22));
+  rotate: var(--sticker-rotate);
+  scale: 1;
+  transform-origin: 50% 70%;
+  filter: drop-shadow(0 8px 12px rgba(17, 17, 16, 0.2));
   user-select: none;
-  z-index: 2;
+  -webkit-user-drag: none;
+  animation: sticker-bob 5.5s ease-in-out infinite;
+  animation-delay: var(--sticker-delay, 0s);
+  transition:
+    scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    rotate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.4s ease;
+}
+
+@keyframes sticker-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 var(--sticker-lift);
+  }
+}
+
+@media (hover: hover) {
+  .sticker:hover {
+    scale: 1.16;
+    rotate: calc(var(--sticker-rotate) + var(--sticker-hover-rotate));
+    filter: drop-shadow(0 14px 18px rgba(17, 17, 16, 0.28));
+    animation-play-state: paused;
+    z-index: 20;
+  }
+}
+
+/* 触屏上点按也有回弹反馈 */
+.sticker:active {
+  scale: 1.08;
+  transition-duration: 0.12s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    animation: none;
+  }
+}
+
+.hero-sticker {
+  --sticker-size: 132px;
+  --sticker-rotate: 8deg;
+  --sticker-delay: 0.3s;
+  top: -0.95rem;
+  left: calc(100% + 0.55rem);
+  transform-origin: 50% 60%;
 }
 
 .hero-bio {
@@ -1082,6 +1138,15 @@ a.bento-card:hover {
   width: min(100%, 200px);
   height: auto;
   filter: drop-shadow(0 18px 22px rgba(17, 17, 16, 0.1));
+  transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.4s ease;
+}
+
+@media (hover: hover) {
+  .hero-art img:hover {
+    scale: 1.07;
+    filter: drop-shadow(0 22px 26px rgba(17, 17, 16, 0.16));
+  }
 }
 
 .hero-foot {
@@ -1863,9 +1928,9 @@ a.bento-card:hover {
   }
 
   .hero-sticker {
+    --sticker-size: 96px;
     top: -0.6rem;
     left: calc(100% + 0.4rem);
-    width: 96px;
   }
 
   .photo-card {
@@ -3274,6 +3339,142 @@ body:has(.lightbox[open]) {
   .project-grid,
   .friend-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   贴纸摆放（每页 1–3 张，不遮挡正文）
+   ========================================================================== */
+
+/* 作为定位参照的容器 */
+.gallery-card,
+.project-card,
+.about-hero,
+.page-head,
+.page-intro,
+.project-placeholder,
+.friends-empty,
+.not-found {
+  position: relative;
+}
+
+/* 首页 · 相册卡右下角的小狮子 */
+.sticker-gallery {
+  --sticker-size: 124px;
+  --sticker-rotate: -7deg;
+  --sticker-delay: 1.2s;
+  right: 18px;
+  bottom: 26px;
+}
+
+/* 首页 · 项目封面右下角的快递员 */
+.sticker-project {
+  --sticker-size: 104px;
+  --sticker-rotate: 8deg;
+  --sticker-delay: 0.5s;
+  right: 22px;
+  bottom: 20px;
+}
+
+/* 关于页 · 抬头右侧的快递员 */
+.sticker-about {
+  --sticker-size: 124px;
+  --sticker-rotate: 7deg;
+  --sticker-delay: 0.4s;
+  top: 18px;
+  right: 4px;
+}
+
+/* 文章页 · 页头右侧的快递员 */
+.sticker-archive {
+  --sticker-size: 116px;
+  --sticker-rotate: 8deg;
+  --sticker-delay: 0.4s;
+  top: -6px;
+  right: 0;
+}
+
+/* 相册 / 友链页 · 页头右侧的闪电小将 */
+.sticker-intro {
+  --sticker-size: 118px;
+  --sticker-rotate: 7deg;
+  --sticker-delay: 0.4s;
+  top: -12px;
+  right: 0;
+}
+
+/* 项目页 · 占位卡右下角的小狮子 */
+.sticker-placeholder {
+  --sticker-size: 136px;
+  --sticker-rotate: -6deg;
+  --sticker-delay: 0.8s;
+  right: 28px;
+  bottom: 24px;
+}
+
+/* 友链页 · 空状态右下角的快递员 */
+.sticker-friends {
+  --sticker-size: 108px;
+  --sticker-rotate: 8deg;
+  --sticker-delay: 1s;
+  right: 22px;
+  bottom: 18px;
+}
+
+/* 404 · 走丢的小狮子 */
+.sticker-404 {
+  --sticker-size: 128px;
+  --sticker-rotate: 9deg;
+  --sticker-delay: 0.5s;
+  top: 10%;
+  right: 15%;
+}
+
+@media (max-width: 760px) {
+  .sticker-gallery {
+    --sticker-size: 92px;
+    right: 14px;
+    bottom: 36px;
+  }
+
+  .sticker-project {
+    --sticker-size: 84px;
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .sticker-about {
+    --sticker-size: 92px;
+    top: 0;
+    right: 0;
+  }
+
+  .sticker-archive {
+    --sticker-size: 84px;
+    top: -4px;
+  }
+
+  .sticker-intro {
+    --sticker-size: 88px;
+    top: -4px;
+  }
+
+  .sticker-placeholder {
+    --sticker-size: 96px;
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .sticker-friends {
+    --sticker-size: 84px;
+    right: 14px;
+    bottom: 12px;
+  }
+
+  .sticker-404 {
+    --sticker-size: 92px;
+    top: 1rem;
+    right: 1rem;
   }
 }
 

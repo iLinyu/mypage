@@ -310,7 +310,9 @@ export async function mountEditor(login: string, mock: boolean): Promise<void> {
   setMockMode(mock);
   mountDock(login);
   if (localStorage.getItem(STORAGE_KEY) === '1') setEditMode(true);
-  document.addEventListener('click', (e) => void onDocumentClick(e));
+  // 捕获阶段监听：卡片本身是链接时（如相册卡里的贴纸），先于 ClientRouter 的冒泡监听拦下点击，
+  // 否则路由会先把页面切走，编辑弹窗还没打开就没了。
+  document.addEventListener('click', (e) => void onDocumentClick(e), true);
   // SPA 换页会重置 <html> 属性（含 edit-mode 类），换页后重新应用开关状态
   document.addEventListener('astro:after-swap', () => {
     if (localStorage.getItem(STORAGE_KEY) === '1') setEditMode(true);

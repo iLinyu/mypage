@@ -6,6 +6,7 @@
 - **文章体验**：代码高亮与复制、自动目录与滚动高亮、阅读时间、上下篇、标签、归档
 - **相册**：独立 `/photos/` 页，网格布局 + 原生灯箱预览
 - **项目 / 友链**：`/projects/`、`/friends/` 页，均由数据驱动
+- **贴纸点缀**：首页与关于 / 文章 / 相册 / 项目 / 友链 / 404 页各放了 1–3 张透明底贴纸，鼠标悬停会放大并轻轻摇摆；贴纸图在 `profile.json` 里可换可关
 - **网页配置**：接 Pages CMS 后，可在网页表单里改资料、相册、项目、友链、音乐和文章
 - **管理员模式**：GitHub 登录后可直接在页面上点击文字/图片就地编辑，见下文「管理员模式」
 - **明暗双主题**：跟随系统 + 手动切换，记忆偏好
@@ -125,6 +126,7 @@ npx wrangler pages dev dist --ip 127.0.0.1 --port 8788
 2. **个人资料 `src/data/profile.json`**
    - `avatar`：替换 `public/images/avatar.jpg`（当前使用的是你提供的柴犬头像）
    - `heroImage`：首页插画，替换 `public/images/hero.svg`
+   - `stickerImage` / `lionSticker` / `courierSticker` / `sparkSticker`：首页标题小龙与三张装饰贴纸（透明 PNG），留空即隐藏
    - 名字、角色、状态、所在地、时区、起始日期、首页标题与简介
 3. **相册 `src/data/photos.json`**
    - 把照片放进 `public/photos/`，或通过 Pages CMS 上传

@@ -62,6 +62,10 @@ export interface Profile {
   heroAlt: string;
   /** 首页标题右侧的贴纸图片，留空则不显示 */
   stickerImage: string;
+  /** 装饰贴纸图片（透明 PNG），留空则对应贴纸不显示 */
+  lionSticker: string;
+  courierSticker: string;
+  sparkSticker: string;
 }
 
 export interface SiteConfig {

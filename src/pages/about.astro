@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Sticker from '../components/Sticker.astro';
 import { SITE } from '../config';
 
 const socials = SITE.social;
@@ -45,6 +46,16 @@ const since = SITE.profile.since.replaceAll('-', '.');
           }
         </div>
       </div>
+
+      {
+        SITE.profile.courierSticker && (
+          <Sticker
+            class="sticker-about"
+            src={SITE.profile.courierSticker}
+            editKey="profile.courierSticker"
+          />
+        )
+      }
     </div>
 
     <div class="prose">

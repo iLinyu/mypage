@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Sticker from '../components/Sticker.astro';
 import { SITE } from '../config';
 
 const projects = SITE.projects;
@@ -61,6 +62,15 @@ const isExternal = (href: string) => href.startsWith('http');
           <div class="project-placeholder">
             这里留给下一个项目。<br />
             先好好把想法养大。
+            {
+              SITE.profile.lionSticker && (
+                <Sticker
+                  class="sticker-placeholder"
+                  src={SITE.profile.lionSticker}
+                  editKey="profile.lionSticker"
+                />
+              )
+            }
           </div>
         )
       }

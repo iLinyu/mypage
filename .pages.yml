@@ -170,6 +170,21 @@ content:
         type: image
         options:
           media: images
+      - name: lionSticker
+        label: 抓狮贴纸（首页相册卡 / 项目占位 / 404）
+        type: image
+        options:
+          media: images
+      - name: courierSticker
+        label: 帕尔快递贴纸（首页项目卡 / 关于 / 文章 / 友链）
+        type: image
+        options:
+          media: images
+      - name: sparkSticker
+        label: 闪电小将贴纸（相册 / 友链页头）
+        type: image
+        options:
+          media: images
 
   - name: music
     label: 音乐

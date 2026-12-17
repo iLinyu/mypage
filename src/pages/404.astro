@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Sticker from '../components/Sticker.astro';
+import { SITE } from '../config';
 ---
 
 <BaseLayout title="页面不存在" description="你访问的页面不存在。" noindex>
@@ -8,5 +10,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <h1>这一页走丢了</h1>
     <p>链接可能已经失效，或者文章被重新命名。</p>
     <a class="back" href="/">← 回到首页</a>
+    {
+      SITE.profile.lionSticker && (
+        <Sticker
+          class="sticker-404"
+          src={SITE.profile.lionSticker}
+          editKey="profile.lionSticker"
+        />
+      )
+    }
   </div>
 </BaseLayout>

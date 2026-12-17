@@ -39,6 +39,10 @@ export const JSON_FIELDS: Record<string, readonly string[]> = {
     'bio',
     'heroImage',
     'heroAlt',
+    'stickerImage',
+    'lionSticker',
+    'courierSticker',
+    'sparkSticker',
   ],
   'src/data/music.json': ['title', 'note', 'playlist'],
 };
