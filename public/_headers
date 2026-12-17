@@ -16,16 +16,11 @@
 /music/*
   Cache-Control: public, max-age=86400
 
-/photos/*
+# 注意：/* 的 * 可匹配空串，/photos/* 会命中 /photos/ 页面本身；
+# 页面 HTML 被缓存 24h 会导致 SPA 抓取到旧版页面（无播放器）后回退整页刷新、音乐中断。
+# 因此缓存规则必须限定带扩展名的文件（*.*），页面保持默认的 max-age=0, must-revalidate。
+/photos/*.*
   Cache-Control: public, max-age=86400
 
-# 上面的通配规则会命中 /photos/ 页面本身，把页面 HTML 缓存 24h 会导致：
-# SPA 抓取到旧版页面（无播放器/路由标记）→ 回退整页刷新 → 音乐中断。页面必须即时更新。
-/photos/
-  Cache-Control: public, max-age=0, must-revalidate
-
-/projects/*
+/projects/*.*
   Cache-Control: public, max-age=86400
-
-/projects/
-  Cache-Control: public, max-age=0, must-revalidate
