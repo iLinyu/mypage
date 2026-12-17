@@ -124,6 +124,9 @@ export function openImagePopover(anchor: HTMLElement, desc: string): void {
       <button type="button" class="edit-image-upload">上传新图片</button>
       <span class="edit-image-name"></span>
     </div>
+    <div class="edit-popover-actions">
+      <button type="button" class="edit-popover-cancel">关闭</button>
+    </div>
   `;
   const preview = pop.querySelector<HTMLElement>('.edit-image-preview')!;
   const nameEl = pop.querySelector<HTMLElement>('.edit-image-name')!;
@@ -214,6 +217,7 @@ export function openImagePopover(anchor: HTMLElement, desc: string): void {
     input.click();
   });
 
+  pop.querySelector('.edit-popover-cancel')!.addEventListener('click', close);
   document.addEventListener('keydown', onKey);
   document.body.appendChild(pop);
   cleanup = positionPopover(pop, anchor);
