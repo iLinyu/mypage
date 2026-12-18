@@ -354,11 +354,12 @@ hr {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.13em;
   line-height: 1.4;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--muted);
 }
 
@@ -373,7 +374,7 @@ hr {
 
 .mono {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -470,7 +471,7 @@ hr {
   align-items: center;
   gap: 0.28rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   color: var(--muted);
   text-decoration: none;
@@ -507,7 +508,7 @@ hr {
   background: var(--lime);
   color: #111110;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   vertical-align: middle;
@@ -520,7 +521,7 @@ hr {
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: var(--muted);
 }
@@ -640,7 +641,7 @@ hr {
   gap: 0.45rem;
   margin-right: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   color: var(--muted);
   white-space: nowrap;
@@ -783,7 +784,7 @@ hr {
   width: min(var(--home-width), 100% - 2.5rem);
   margin-inline: auto;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   color: var(--muted);
 }
@@ -1028,7 +1029,7 @@ a.bento-card:hover {
 
 .hero-role {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   letter-spacing: 0.02em;
   color: var(--muted);
 }
@@ -1041,7 +1042,7 @@ a.bento-card:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: var(--muted);
   white-space: nowrap;
@@ -1192,7 +1193,7 @@ a.bento-card:hover {
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1284,7 +1285,7 @@ a.bento-card:hover {
 
 .photo-date {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.65);
 }
@@ -1323,11 +1324,15 @@ a.bento-card:hover {
 }
 
 .time-zone {
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   color: var(--contrast-muted);
   text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .time-main {
@@ -1403,7 +1408,7 @@ a.bento-card:hover {
   overflow: hidden;
   padding-left: 0.4rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--contrast-muted);
@@ -1419,7 +1424,7 @@ a.bento-card:hover {
   padding-top: 1rem;
   border-top: 1px solid var(--contrast-line);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   color: var(--contrast-muted);
 }
@@ -1466,7 +1471,7 @@ a.bento-card:hover {
 
 .mini-index {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1489,7 +1494,7 @@ a.bento-card:hover {
 
 .mini-meta {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1522,7 +1527,7 @@ a.bento-card:hover {
   margin-top: auto;
   padding-top: 0.9rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1598,7 +1603,7 @@ a.bento-card:hover {
   display: block;
   margin-top: 0.2rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0.16em;
   color: var(--muted);
@@ -1609,7 +1614,7 @@ a.bento-card:hover {
   align-items: center;
   gap: 0.2rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1645,14 +1650,14 @@ a.bento-card:hover {
   gap: 2px;
   flex: 1;
   align-content: start;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
 .calendar-grid .cal-dow {
   padding: 0.28rem 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1680,7 +1685,7 @@ a.bento-card:hover {
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -1820,7 +1825,7 @@ a.bento-card:hover {
   overflow: hidden;
   margin-top: 0.05rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1922,7 +1927,7 @@ a.bento-card:hover {
   justify-content: space-between;
   margin-top: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1969,7 +1974,7 @@ a.bento-card:hover {
   display: block;
   margin-top: 0.18rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: var(--muted);
 }
@@ -2073,7 +2078,7 @@ a.bento-card:hover {
   margin-top: auto;
   padding-top: 0.8rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2200,7 +2205,7 @@ a.bento-card:hover {
   }
 
   .hero-foot {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -2313,7 +2318,7 @@ a.bento-card:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
   text-decoration: none;
   transition: background-color 0.2s ease, border-color 0.2s ease,
@@ -2335,7 +2340,7 @@ a.bento-card:hover {
 
   .post-date {
     padding-top: 0;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -2369,7 +2374,7 @@ a.bento-card:hover {
 
 .tag-cloud .count {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2403,7 +2408,7 @@ a.bento-card:hover {
 
 .year-heading .count {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 400;
   color: var(--muted);
 }
@@ -2444,7 +2449,7 @@ a.bento-card:hover {
   gap: 0.45rem 1rem;
   margin-top: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2470,7 +2475,7 @@ a.bento-card:hover {
   border-radius: var(--radius-pill);
   color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-decoration: none;
   transition: background-color 0.2s ease, border-color 0.2s ease,
     color 0.2s ease;
@@ -2593,7 +2598,7 @@ a.bento-card:hover {
 .toc-title {
   margin-bottom: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -2661,7 +2666,7 @@ a.bento-card:hover {
 .toc-mobile summary {
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   color: var(--muted);
 }
@@ -2726,7 +2731,7 @@ a.bento-card:hover {
   display: block;
   margin-bottom: 0.25rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -2744,7 +2749,7 @@ a.bento-card:hover {
 .post-stats {
   margin-top: 2rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2948,7 +2953,7 @@ a.bento-card:hover {
   left: 1.2rem;
   z-index: 2;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2967,7 +2972,7 @@ a.bento-card:hover {
   background: rgba(255, 255, 255, 0.07);
   color: #d8d2c6;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   cursor: pointer;
   opacity: 0;
@@ -3103,7 +3108,7 @@ a.bento-card:hover {
   border: 0;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -3366,7 +3371,7 @@ a.bento-card:hover {
 
 .photo-tile figcaption .mono {
   color: rgba(255, 255, 255, 0.65);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .photo-tile .photo-open {
@@ -3864,7 +3869,7 @@ body:has(.lightbox[open]) {
 .posts-page-note {
   margin-top: 1.4rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
