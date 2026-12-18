@@ -14,11 +14,22 @@ type WeatherIcon =
   | 'storm';
 
 interface CfGeo {
-  latitude?: number;
-  longitude?: number;
+  // Cloudflare 运行时的 latitude / longitude 是字符串（如 "22.3683"），也兼容数字
+  latitude?: string | number;
+  longitude?: string | number;
   city?: string;
   country?: string;
 }
+
+const toFinite = (value: unknown): number | null => {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : NaN;
+  return Number.isFinite(n) ? n : null;
+};
 
 /** 拿不到访客位置时退回上海 */
 const DEFAULT_CITY = { latitude: 31.2304, longitude: 121.4737, city: '上海' };
@@ -93,18 +104,22 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
     latitude = latParam;
     longitude = lonParam;
     city = (url.searchParams.get('city') ?? '').slice(0, 40);
-  } else if (
-    cf &&
-    typeof cf.latitude === 'number' &&
-    typeof cf.longitude === 'number'
-  ) {
-    latitude = cf.latitude;
-    longitude = cf.longitude;
-    city = cf.city || city;
-    country = cf.country ?? '';
-  } else if (cf?.city) {
-    city = cf.city;
-    country = cf.country ?? '';
+  } else {
+    const cfLat = toFinite(cf?.latitude);
+    const cfLon = toFinite(cf?.longitude);
+    // 只有拿到有效坐标才采用 cf 的城市名，否则整组回退到默认城市，避免「城市 A + 天气 B」错配
+    if (
+      cf &&
+      cfLat !== null &&
+      cfLon !== null &&
+      Math.abs(cfLat) <= 90 &&
+      Math.abs(cfLon) <= 180
+    ) {
+      latitude = cfLat;
+      longitude = cfLon;
+      city = cf.city || city;
+      country = cf.country ?? '';
+    }
   }
 
   try {
