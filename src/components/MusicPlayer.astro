@@ -228,8 +228,58 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           paintProgress();
         });
 
+        // ---- 自动播放 ----
+        // 打开页面直接尝试播放；浏览器拦截带声音的自动播放时，等第一次用户交互
+        // （点按 / 按键 / 触摸）再自动开始，无需再手动点播放键。
+        let autoplayPending = false;
+        const autoplayEvents = ['pointerdown', 'keydown', 'touchend'] as const;
+
+        const waitForGesture = () => {
+          if (autoplayPending || tracks.length === 0) return;
+          autoplayPending = true;
+          section?.classList.add('is-autoplay-pending');
+          autoplayEvents.forEach((type) => {
+            document.addEventListener(type, onFirstGesture, {
+              capture: true,
+              passive: true,
+            });
+          });
+        };
+
+        const clearAutoplayWait = () => {
+          if (!autoplayPending) return;
+          autoplayPending = false;
+          section?.classList.remove('is-autoplay-pending');
+          autoplayEvents.forEach((type) => {
+            document.removeEventListener(type, onFirstGesture, true);
+          });
+        };
+
+        const playOrArm = () => {
+          audio.play().then(
+            () => setPlaying(true),
+            () => {
+              setPlaying(false);
+              // 某些事件（如 iOS 的 pointerdown）还不算有效手势，继续等下一个
+              if (audio.paused) waitForGesture();
+            },
+          );
+        };
+
+        const onFirstGesture = (event: Event) => {
+          const target = event.target as Element | null;
+          // 直接操作播放器自己的控制键时交给它们处理，避免刚自动开播又被点击暂停
+          if (target?.closest?.('#mw-toggle, #mw-prev, #mw-next')) {
+            clearAutoplayWait();
+            return;
+          }
+          clearAutoplayWait();
+          if (audio.paused) playOrArm();
+        };
+
         if (tracks.length > 0) {
           loadTrack(0, false);
+          playOrArm();
         }
 
         // 自愈：若换页后新文档没有渲染播放器（例如抓到了旧版/异常页面，

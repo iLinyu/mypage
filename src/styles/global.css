@@ -1787,6 +1787,27 @@ a.bento-card:hover {
   display: block;
 }
 
+/* 自动播放被浏览器拦截、等待第一次用户交互时：播放键轻轻呼吸提示 */
+.music-widget.is-autoplay-pending .mw-main {
+  animation: mw-pulse 2s ease-out infinite;
+}
+
+@keyframes mw-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--lime-soft);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(216, 244, 95, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-widget.is-autoplay-pending .mw-main {
+    animation: none;
+  }
+}
+
 .mw-progress {
   margin-top: 0.55rem;
 }
