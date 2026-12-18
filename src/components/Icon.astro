@@ -15,6 +15,14 @@ type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'chevron-down'
+  | 'weather-sun'
+  | 'weather-moon'
+  | 'weather-partly'
+  | 'weather-cloud'
+  | 'weather-fog'
+  | 'weather-rain'
+  | 'weather-snow'
+  | 'weather-storm'
   | 'camera'
   | 'folder'
   | 'heart'
@@ -66,6 +74,22 @@ const icons: Record<IconName, string> = {
     '<path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" fill="currentColor"/>',
   close:
     '<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  'weather-sun':
+    '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  'weather-moon':
+    '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  'weather-partly':
+    '<circle cx="8.5" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 2.5v1.4M2.5 8h1.4M4.2 3.8l1 1M12.8 3.8l-1 1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 20h8a3.2 3.2 0 0 0 .4-6.4 4.4 4.4 0 0 0-8.5 1.1A2.7 2.7 0 0 0 9 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  'weather-cloud':
+    '<path d="M7 18.5h10.2a3.4 3.4 0 0 0 .4-6.8 4.7 4.7 0 0 0-9 1.2A2.85 2.85 0 0 0 7 18.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  'weather-fog':
+    '<path d="M7.5 13.5h9.2a3 3 0 0 0 .3-6 4.2 4.2 0 0 0-8 1.1 2.5 2.5 0 0 0-1.5 4.9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 17.5h15M7.5 21h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  'weather-rain':
+    '<path d="M7 14.5h10.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.9 1.2A2.8 2.8 0 0 0 7 14.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.8 17.8-1 2.7M12.8 17.8l-1 2.7M16.8 17.8l-1 2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  'weather-snow':
+    '<path d="M7 14.5h10.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.9 1.2A2.8 2.8 0 0 0 7 14.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 18.4v2.4M7.3 19.6h2.4M15.5 18.4v2.4M14.3 19.6h2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="20.2" r="0.9" fill="currentColor"/>',
+  'weather-storm':
+    '<path d="M7 14.5h10.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.9 1.2A2.8 2.8 0 0 0 7 14.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m12.8 15.6-2.2 3.9h3l-1.8 3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 ---
 

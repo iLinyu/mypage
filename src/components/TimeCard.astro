@@ -1,8 +1,9 @@
 ---
+import Icon from './Icon.astro';
 import { SITE } from '../config';
 
 const { timezone, status } = SITE.profile;
-const zoneLabel = timezone.replace('_', ' ').toUpperCase();
+const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
 ---
 
 <aside class="bento-card time-card">
@@ -10,12 +11,30 @@ const zoneLabel = timezone.replace('_', ' ').toUpperCase();
 
   <div class="time-head">
     <span class="kicker">Local time</span>
-    <span class="time-zone">{zoneLabel}</span>
+    <span class="time-zone" id="local-zone">{zoneLabel}</span>
   </div>
 
-  <div>
+  <div class="time-body">
     <p class="time-main" id="local-clock" data-timezone={timezone}>--:--</p>
     <p class="time-date" id="local-date">正在对时</p>
+
+    <div class="time-weather" id="local-weather" hidden>
+      <span class="time-weather-icon" aria-hidden="true">
+        <span data-weather-icon="sun" hidden><Icon name="weather-sun" size={22} /></span>
+        <span data-weather-icon="moon" hidden><Icon name="weather-moon" size={22} /></span>
+        <span data-weather-icon="partly" hidden><Icon name="weather-partly" size={22} /></span>
+        <span data-weather-icon="cloud" hidden><Icon name="weather-cloud" size={22} /></span>
+        <span data-weather-icon="fog" hidden><Icon name="weather-fog" size={22} /></span>
+        <span data-weather-icon="rain" hidden><Icon name="weather-rain" size={22} /></span>
+        <span data-weather-icon="snow" hidden><Icon name="weather-snow" size={22} /></span>
+        <span data-weather-icon="storm" hidden><Icon name="weather-storm" size={22} /></span>
+      </span>
+      <span class="time-weather-text">
+        <span class="time-weather-temp" id="local-weather-temp"></span>
+        <span class="time-weather-desc" id="local-weather-desc"></span>
+      </span>
+      <span class="time-weather-city" id="local-weather-city"></span>
+    </div>
   </div>
 
   <p class="time-foot">
@@ -29,6 +48,87 @@ const zoneLabel = timezone.replace('_', ' ').toUpperCase();
   // 离开首页后旧时钟节点被丢弃，定时器在检测到节点脱离文档后自行停止。
   let timer = 0;
 
+  /** 访客的本地时区优先（浏览器 Intl），拿不到或无效时回退到配置时区 */
+  const resolveTimezone = (fallback: string) => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (!tz) return fallback;
+      new Intl.DateTimeFormat('en-GB', { timeZone: tz });
+      return tz;
+    } catch {
+      return fallback;
+    }
+  };
+
+  // ---- 天气：/api/weather 由边缘函数按访客 IP 定位；取不到就保持隐藏 ----
+  const WEATHER_CACHE_KEY = 'weather-cache-v1';
+  const WEATHER_TTL = 10 * 60 * 1000;
+
+  interface WeatherData {
+    ok: true;
+    city: string;
+    temperature: number;
+    description: string;
+    icon: string;
+  }
+
+  const applyWeather = (data: WeatherData) => {
+    const box = document.getElementById('local-weather');
+    if (!box || !box.isConnected) return;
+
+    const temp = document.getElementById('local-weather-temp');
+    const desc = document.getElementById('local-weather-desc');
+    const city = document.getElementById('local-weather-city');
+    if (temp) temp.textContent = `${Math.round(data.temperature)}°`;
+    if (desc) desc.textContent = data.description || '';
+    if (city) city.textContent = data.city || '';
+
+    const icons = Array.from(box.querySelectorAll<HTMLElement>('[data-weather-icon]'));
+    let matched = false;
+    for (const icon of icons) {
+      const active = icon.dataset.weatherIcon === data.icon;
+      icon.hidden = !active;
+      if (active) matched = true;
+    }
+    if (!matched && icons.length > 0) icons[0].hidden = false;
+    box.hidden = false;
+  };
+
+  const loadWeather = () => {
+    if (!document.getElementById('local-weather')) return;
+
+    try {
+      const raw = sessionStorage.getItem(WEATHER_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw) as { ts: number; data: WeatherData };
+        if (cached && cached.data && Date.now() - cached.ts < WEATHER_TTL) {
+          applyWeather(cached.data);
+          return;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+
+    fetch('/api/weather')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || data.ok !== true) return;
+        try {
+          sessionStorage.setItem(
+            WEATHER_CACHE_KEY,
+            JSON.stringify({ ts: Date.now(), data }),
+          );
+        } catch {
+          /* ignore */
+        }
+        applyWeather(data as WeatherData);
+      })
+      .catch(() => {
+        /* 取不到天气就不显示，不影响时间卡 */
+      });
+  };
+
   const init = () => {
     const clock = document.getElementById('local-clock');
     const dateEl = document.getElementById('local-date');
@@ -36,7 +136,9 @@ const zoneLabel = timezone.replace('_', ' ').toUpperCase();
     clock.dataset.bound = '1';
     window.clearInterval(timer);
 
-    const timezone = clock.dataset.timezone || 'Asia/Shanghai';
+    const timezone = resolveTimezone(clock.dataset.timezone || 'Asia/Shanghai');
+    const zoneEl = document.getElementById('local-zone');
+    if (zoneEl) zoneEl.textContent = timezone.replaceAll('_', ' ').toUpperCase();
 
     const timeFmt = new Intl.DateTimeFormat('en-GB', {
       timeZone: timezone,
@@ -69,6 +171,7 @@ const zoneLabel = timezone.replace('_', ' ').toUpperCase();
 
     update();
     timer = window.setInterval(update, 15000);
+    loadWeather();
   };
 
   init();

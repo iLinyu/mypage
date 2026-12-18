@@ -47,7 +47,18 @@ import { SITE } from '../config';
     if (!card || card.dataset.bound === '1') return;
     card.dataset.bound = '1';
 
-    const timezone = card.dataset.tz || 'Asia/Shanghai';
+    // 与时间卡一致：优先用访客的本地时区，拿不到再回退到配置时区
+    const timezone = (() => {
+      const fallback = card.dataset.tz || 'Asia/Shanghai';
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (!tz) return fallback;
+        new Intl.DateTimeFormat('en-US', { timeZone: tz });
+        return tz;
+      } catch {
+        return fallback;
+      }
+    })();
     const monthsZh = [
       '一月',
       '二月',

@@ -1346,6 +1346,71 @@ a.bento-card:hover {
   color: var(--contrast-muted);
 }
 
+/* 天气行：图标 + 温度/描述 + 城市（取不到数据时整个元素 hidden） */
+.time-weather {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  margin-top: 1.15rem;
+}
+
+.time-weather[hidden] {
+  display: none;
+}
+
+.time-weather-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--contrast-line);
+  border-radius: 50%;
+  color: var(--contrast-accent);
+}
+
+.time-weather-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.time-weather-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.time-weather-temp {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.time-weather-desc {
+  overflow: hidden;
+  font-size: 0.82rem;
+  color: var(--contrast-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-weather-city {
+  margin-left: auto;
+  overflow: hidden;
+  padding-left: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--contrast-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .time-foot {
   display: flex;
   align-items: center;
