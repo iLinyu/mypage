@@ -29,10 +29,21 @@ const photos = SITE.photos;
 
     {
       photos.length > 0 ? (
-        <div class="photo-grid">
-          {photos.map((photo) => (
+        <div
+          class:list={[
+            'photo-grid',
+            photos.length === 1 && 'is-single',
+            photos.length === 2 && 'is-pair',
+          ]}
+        >
+          {photos.map((photo, i) => (
             <figure class="photo-tile">
-              <img src={photo.src} alt={photo.alt} loading="lazy" />
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                transition:name={`photo-${i}`}
+              />
               <button
                 class="photo-open"
                 type="button"
@@ -58,10 +69,19 @@ const photos = SITE.photos;
     <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
       <Icon name="close" size={16} />
     </button>
+    <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="上一张">
+      <Icon name="chevron-left" size={18} />
+    </button>
+    <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="下一张">
+      <Icon name="chevron-right" size={18} />
+    </button>
     <img id="lightbox-img" alt="" />
     <div class="lightbox-caption">
       <span id="lightbox-caption-text"></span>
-      <span id="lightbox-date"></span>
+      <span class="lightbox-meta">
+        <span class="lightbox-count" id="lightbox-count"></span>
+        <span id="lightbox-date"></span>
+      </span>
     </div>
   </dialog>
 
@@ -72,25 +92,79 @@ const photos = SITE.photos;
       const image = document.getElementById('lightbox-img') as HTMLImageElement | null;
       const caption = document.getElementById('lightbox-caption-text');
       const date = document.getElementById('lightbox-date');
+      const count = document.getElementById('lightbox-count');
       const close = document.getElementById('lightbox-close');
+      const prevBtn = document.getElementById('lightbox-prev');
+      const nextBtn = document.getElementById('lightbox-next');
       if (!dialog || dialog.dataset.bound === '1') return;
       dialog.dataset.bound = '1';
 
-      document.querySelectorAll<HTMLButtonElement>('.photo-open').forEach((button) => {
+      const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('.photo-open'));
+      const multi = openers.length > 1;
+      if (prevBtn) prevBtn.hidden = !multi;
+      if (nextBtn) nextBtn.hidden = !multi;
+      if (count) count.hidden = !multi;
+
+      let index = 0;
+
+      const showAt = (next: number) => {
+        if (openers.length === 0 || !image) return;
+        index = (next + openers.length) % openers.length;
+        const button = openers[index];
+        const src = button.dataset.src;
+        if (!src) return;
+        image.src = src;
+        image.alt = button.getAttribute('aria-label') ?? '';
+        if (caption) caption.textContent = button.dataset.caption ?? '';
+        if (date) date.textContent = button.dataset.date ?? '';
+        if (count) count.textContent = `${index + 1} / ${openers.length}`;
+      };
+
+      openers.forEach((button, i) => {
         button.addEventListener('click', () => {
-          const src = button.dataset.src;
-          if (!src || !dialog || !image) return;
-          image.src = src;
-          image.alt = button.getAttribute('aria-label') ?? '';
-          if (caption) caption.textContent = button.dataset.caption ?? '';
-          if (date) date.textContent = button.dataset.date ?? '';
+          if (!dialog) return;
+          showAt(i);
           dialog.showModal();
         });
       });
 
+      prevBtn?.addEventListener('click', () => showAt(index - 1));
+      nextBtn?.addEventListener('click', () => showAt(index + 1));
       close?.addEventListener('click', () => dialog?.close());
 
-      dialog?.addEventListener('click', (event) => {
+      // 键盘 ← → 切换
+      dialog.addEventListener('keydown', (event) => {
+        if (!multi) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          showAt(index - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          showAt(index + 1);
+        }
+      });
+
+      // 触摸左右滑动切换
+      let touchStartX: number | null = null;
+      dialog.addEventListener(
+        'touchstart',
+        (event) => {
+          touchStartX = event.touches[0]?.clientX ?? null;
+        },
+        { passive: true },
+      );
+      dialog.addEventListener('touchend', (event) => {
+        if (touchStartX === null || !multi) {
+          touchStartX = null;
+          return;
+        }
+        const dx = (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) < 40) return;
+        showAt(index + (dx < 0 ? 1 : -1));
+      });
+
+      dialog.addEventListener('click', (event) => {
         if (event.target === dialog) dialog.close();
       });
     };

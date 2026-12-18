@@ -14,11 +14,23 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
     <section
       class="music-widget"
       id="music-widget"
-      transition:persist
+      transition:persist="music-widget"
       data-pagefind-ignore
       aria-label="音乐播放器"
     >
-      <div class="mw-top">
+      <button
+        type="button"
+        class="mw-collapse"
+        id="mw-collapse"
+        aria-expanded="true"
+        aria-controls="mw-top"
+        aria-label="收起播放器"
+        title="收起播放器"
+      >
+        <Icon name="chevron-down" size={12} />
+      </button>
+
+      <div class="mw-top" id="mw-top">
         <img
           class="mw-cover"
           id="mw-cover"
@@ -64,6 +76,23 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
       </div>
 
       <script type="application/json" id="mw-playlist" set:html={playlistJson}></script>
+      <script is:inline>
+        // 首屏绘制前确定收起态，避免移动端先闪一下展开面板
+        (() => {
+          const widget = document.getElementById('music-widget');
+          if (!widget) return;
+          let stored = null;
+          try {
+            stored = localStorage.getItem('mw-collapsed');
+          } catch {
+            /* ignore */
+          }
+          // 只有超宽屏才放得下展开面板而不压住正文（正文最宽 1080 居中）
+          const roomy = window.matchMedia('(min-width: 1700px)').matches;
+          const collapsed = stored === '1' || (stored !== '0' && !roomy);
+          widget.classList.toggle('is-collapsed', collapsed);
+        })();
+      </script>
       <script>
         const section = document.getElementById('music-widget');
         const data = document.getElementById('mw-playlist');
@@ -76,10 +105,33 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         const toggle = document.getElementById('mw-toggle') as HTMLButtonElement | null;
         const prev = document.getElementById('mw-prev');
         const next = document.getElementById('mw-next');
+        const collapseBtn = document.getElementById('mw-collapse') as HTMLButtonElement | null;
         const fill = document.getElementById('mw-fill');
         const bar = document.getElementById('mw-bar');
         const currentEl = document.getElementById('mw-current');
         const durationEl = document.getElementById('mw-duration');
+
+        // ---- 收起 / 展开 ----
+        const applyCollapsed = (collapsed: boolean) => {
+          section?.classList.toggle('is-collapsed', collapsed);
+          if (!collapseBtn) return;
+          const label = collapsed ? '展开播放器' : '收起播放器';
+          collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseBtn.setAttribute('aria-label', label);
+          collapseBtn.setAttribute('title', label);
+        };
+
+        applyCollapsed(Boolean(section?.classList.contains('is-collapsed')));
+
+        collapseBtn?.addEventListener('click', () => {
+          const collapsed = !section?.classList.contains('is-collapsed');
+          applyCollapsed(collapsed);
+          try {
+            localStorage.setItem('mw-collapsed', collapsed ? '1' : '0');
+          } catch {
+            /* ignore */
+          }
+        });
 
         const tracks = JSON.parse(data?.textContent || '[]') as {
           name: string;

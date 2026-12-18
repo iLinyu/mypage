@@ -51,6 +51,10 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
     <script type="application/ld+json" set:html={jsonLdHtml}></script>
   </Fragment>
 
+  <div class="read-progress" aria-hidden="true">
+    <span id="read-progress-bar"></span>
+  </div>
+
   <div class="post-shell">
     <article class="post" data-pagefind-body>
       <header class="post-header">
@@ -136,6 +140,7 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   <script>
     // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化
     let scrollHandler: (() => void) | null = null;
+    let progressHandler: (() => void) | null = null;
 
     const init = () => {
       // ---- 代码块复制按钮 ----
@@ -146,6 +151,7 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 
         const wrapper = document.createElement('div');
         wrapper.className = 'code-block';
+        if (pre.dataset.language) wrapper.dataset.language = pre.dataset.language;
         pre.parentNode?.insertBefore(wrapper, pre);
         wrapper.appendChild(pre);
 
@@ -184,6 +190,36 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
           }, 1600);
         });
       });
+
+      // ---- 阅读进度条 ----
+      const progressBar = document.getElementById('read-progress-bar');
+      const article = document.querySelector<HTMLElement>('.post');
+
+      if (progressHandler) {
+        document.removeEventListener('scroll', progressHandler);
+        window.removeEventListener('resize', progressHandler);
+        progressHandler = null;
+      }
+
+      if (progressBar && article) {
+        let progressTicking = false;
+        const updateProgress = () => {
+          if (progressTicking) return;
+          progressTicking = true;
+          window.requestAnimationFrame(() => {
+            const rect = article.getBoundingClientRect();
+            const total = rect.height - window.innerHeight;
+            const ratio = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+            progressBar.style.transform = `scaleX(${ratio})`;
+            progressTicking = false;
+          });
+        };
+
+        progressHandler = updateProgress;
+        document.addEventListener('scroll', updateProgress, { passive: true });
+        window.addEventListener('resize', updateProgress);
+        updateProgress();
+      }
 
       // ---- 目录滚动高亮 ----
       const tocLinks = Array.from(

@@ -646,9 +646,13 @@
 /* ---- 移动端 ---- */
 
 @media (max-width: 640px) {
-  .edit-dock {
+  .edit-dock-wrap {
     right: 0.6rem;
-    bottom: 0.6rem;
+    bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+
+  .edit-dock-user {
+    display: none;
   }
 
   .edit-form-row {

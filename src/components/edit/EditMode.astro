@@ -36,7 +36,8 @@ const editData = {
 ---
 
 <!-- 编辑 dock / 样式 / modal 的挂载点。transition:persist 保证 SPA 换页后编辑 UI 不丢失 -->
-<div id="edit-root" transition:persist></div>
+<!-- 显式命名 persist key：否则随页面内 transition:name 元素数量变化的自动编号会让跨页匹配失效 -->
+<div id="edit-root" transition:persist="edit-root"></div>
 <script is:inline define:vars={{ postsJson: JSON.stringify(postsIndex), editJson: JSON.stringify(editData) }}>
   window.__EDIT_POSTS__ = JSON.parse(postsJson);
   window.__EDIT_DATA__ = JSON.parse(editJson);

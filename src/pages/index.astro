@@ -9,10 +9,13 @@ import { getPublishedPosts, postUrl } from '../utils/posts';
 import { formatMonthDay } from '../utils/formatDate';
 
 const posts = await getPublishedPosts();
-const latest = posts.slice(0, 3);
+const latest = posts.slice(0, 4);
 
 const featuredPhoto = SITE.photos[0];
-const galleryPhotos = SITE.photos.slice(1, 5);
+// 只有一张照片时直接用它填满相册卡，避免出现空网格
+const galleryPhotos = SITE.photos.length > 1 ? SITE.photos.slice(1, 5) : SITE.photos;
+// 与相册页照片共用 transition:name（photo-0 已给首图），用于跨页 morph
+const galleryNamed = SITE.photos.length > 1;
 const project = SITE.projects[0];
 
 const since = new Date(`${SITE.profile.since}T00:00:00+08:00`);
@@ -97,7 +100,12 @@ const runningDays = Math.max(
               href="/photos/"
               aria-label={`查看相册：${featuredPhoto.caption}`}
             >
-              <img class="photo-cover" src={featuredPhoto.src} alt={featuredPhoto.alt} />
+              <img
+                class="photo-cover"
+                src={featuredPhoto.src}
+                alt={featuredPhoto.alt}
+                transition:name="photo-0"
+              />
               <div class="photo-overlay">
                 <span class="kicker">Featured photo</span>
                 <span class="photo-arrow" aria-hidden="true">
@@ -235,7 +243,11 @@ const runningDays = Math.max(
           </div>
         </section>
 
-        <a class="bento-card gallery-card" href="/photos/" aria-label="进入相册">
+        <a
+          class:list={['bento-card gallery-card', galleryPhotos.length === 1 && 'is-single']}
+          href="/photos/"
+          aria-label="进入相册"
+        >
           <div class="card-head">
             <span class="kicker">Gallery</span>
             <span class="arrow-link">
@@ -244,13 +256,32 @@ const runningDays = Math.max(
             </span>
           </div>
 
-          <div class="gallery-mini" data-edit-array="photos">
-            {
-              galleryPhotos.map((photo) => (
-                <img src={photo.src} alt={photo.alt} loading="lazy" />
-              ))
-            }
-          </div>
+          {
+            galleryPhotos.length > 0 ? (
+              <div
+                class:list={[
+                  'gallery-mini',
+                  galleryPhotos.length === 1 && 'is-single',
+                  galleryPhotos.length === 2 && 'is-pair',
+                  galleryPhotos.length === 3 && 'is-trio',
+                ]}
+                data-edit-array="photos"
+              >
+                {galleryPhotos.map((photo, i) => (
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    transition:name={galleryNamed ? `photo-${i + 1}` : undefined}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state gallery-empty" data-edit-array="photos">
+                相册还是空的，等几张照片。
+              </p>
+            )
+          }
 
           <p class="gallery-count" data-edit-array="photos">
             {SITE.photos.length} 张照片 · 持续更新
