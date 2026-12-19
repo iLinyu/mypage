@@ -3283,8 +3283,8 @@ html.edit-mode .calendar-card .calendar-grid {
 
 .post-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
-  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 2.25rem;
   align-items: start;
   width: min(var(--wide-width), 100% - 2.5rem);
   margin: clamp(1.2rem, 3vw, 2.2rem) auto 0;
@@ -3345,13 +3345,27 @@ html.edit-mode .calendar-card .calendar-grid {
 }
 
 .toc-title {
-  margin-bottom: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.toc-title::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lime-deep);
 }
 
 .toc ol {
@@ -3390,16 +3404,21 @@ html.edit-mode .calendar-card .calendar-grid {
   font-size: 0.74rem;
 }
 
+/* 右侧目录：米白纸面小卡片，随阅读固定在视口内（sticky 的包含块是整个 .post-shell） */
 .toc-desktop {
-  padding-top: 2.2rem;
-}
-
-.toc-desktop .toc {
   position: sticky;
-  top: 100px;
-  max-height: calc(100vh - 130px);
+  top: 96px;
+  align-self: start;
+  max-height: calc(100vh - 112px);
+  padding: 0.95rem 0.95rem 0.85rem;
   overflow-y: auto;
-  padding-bottom: 1rem;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .toc-mobile {

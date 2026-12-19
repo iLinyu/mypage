@@ -25,6 +25,8 @@ interface Props {
 const { post, prev, next, stats, headings } = Astro.props;
 
 const description = post.data.description || SITE.description;
+// 与 Toc 组件保持一致：至少两个二/三级标题才显示目录（右侧栏和移动端折叠目录共用）
+const hasToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length >= 2;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -98,7 +100,7 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
       </header>
 
       {
-        headings.length >= 2 && (
+        hasToc && (
           <details class="toc-mobile" data-pagefind-ignore>
             <summary>目录</summary>
             <Toc headings={headings} />
@@ -137,9 +139,13 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
       <Comments />
     </article>
 
-    <aside class="toc-desktop" aria-label="本文目录" data-pagefind-ignore>
-      <Toc headings={headings} />
-    </aside>
+    {
+      hasToc && (
+        <aside class="toc-desktop" aria-label="本文目录" data-pagefind-ignore>
+          <Toc headings={headings} />
+        </aside>
+      )
+    }
   </div>
 
   <script>
