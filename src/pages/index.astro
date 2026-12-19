@@ -9,7 +9,7 @@ import { getPublishedPosts, postTitleTransitionName, postUrl } from '../utils/po
 import { formatMonthDay } from '../utils/formatDate';
 
 const posts = await getPublishedPosts();
-const latest = posts.slice(0, 4);
+const latest = posts.slice(0, 3);
 
 const featuredPhoto = SITE.photos[0];
 // 只有一张照片时直接用它填满相册卡，避免出现空网格
