@@ -286,29 +286,58 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* 页顶一层很淡的青柠光，给白纸一点空气感 */
+/* 背景插画：预模糊 + 降饱和的 WebP 固定铺底（body::before），
+   上面压一层纸色蒙层和原有的青柠光（body::after），
+   让画面退成柔和的蓝绿底色，不跟卡片和文字抢戏。 */
 body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: #dfe8cf url("/images/bg-adventure.webp") center 42% / cover no-repeat;
+}
+
+body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.22), transparent 68%),
-    radial-gradient(520px 320px at 0% 8%, rgba(17, 17, 16, 0.03), transparent 70%);
+    radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.2), transparent 68%),
+    radial-gradient(520px 320px at 0% 8%, rgba(17, 17, 16, 0.03), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(243, 243, 239, 0.74) 0%,
+      rgba(243, 243, 239, 0.82) 46%,
+      rgba(243, 243, 239, 0.9) 100%
+    );
 }
 
-[data-theme='dark'] body::before {
+[data-theme='dark'] body::after {
   background:
-    radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.08), transparent 68%),
-    radial-gradient(520px 320px at 0% 8%, rgba(255, 255, 255, 0.025), transparent 70%);
+    radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.1), transparent 68%),
+    radial-gradient(520px 320px at 0% 8%, rgba(255, 255, 255, 0.03), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(12, 12, 10, 0.8) 0%,
+      rgba(12, 12, 10, 0.88) 46%,
+      rgba(12, 12, 10, 0.94) 100%
+    );
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) body::before {
+  :root:not([data-theme]) body::after {
     background:
-      radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.08), transparent 68%),
-      radial-gradient(520px 320px at 0% 8%, rgba(255, 255, 255, 0.025), transparent 70%);
+      radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.1), transparent 68%),
+      radial-gradient(520px 320px at 0% 8%, rgba(255, 255, 255, 0.03), transparent 70%),
+      linear-gradient(
+        180deg,
+        rgba(12, 12, 10, 0.8) 0%,
+        rgba(12, 12, 10, 0.88) 46%,
+        rgba(12, 12, 10, 0.94) 100%
+      );
   }
 }
 
