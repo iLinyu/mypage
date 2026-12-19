@@ -344,10 +344,12 @@ const runningDays = Math.max(
 
   <script>
     import { initBentoPointer } from '../scripts/effects/bento-pointer';
+    import { initBentoReveal } from '../scripts/effects/bento-reveal';
     import { initPhotoRotator } from '../scripts/effects/photo-rotator';
 
     const initHome = () => {
       initBentoPointer();
+      initBentoReveal();
       initPhotoRotator();
     };
 

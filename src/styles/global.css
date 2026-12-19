@@ -1167,6 +1167,36 @@ a.bento-card:hover {
   }
 }
 
+/* 手机端首页：视口下方的便当卡片先藏好，滑进视口时再逐张浮现（bento-reveal.ts） */
+@keyframes bento-card-reveal {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.bento > .bento-card.is-reveal-pending {
+  animation: none;
+  opacity: 0;
+  translate: 0 22px;
+}
+
+/* .is-revealed 会一直留着，避免动画结束后又回落到基础 card-in 再播一遍 */
+.bento > .bento-card.is-revealed {
+  animation: bento-card-reveal 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  animation-delay: var(--bento-reveal-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento > .bento-card.is-revealed {
+    animation: none;
+  }
+}
+
 .hero-card {
   grid-column: span 6;
   min-height: 430px;
