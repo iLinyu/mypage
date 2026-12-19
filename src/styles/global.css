@@ -1940,10 +1940,21 @@ a.bento-card:hover {
   margin-top: 0.8rem;
 }
 
-/* ---- Calendar（可翻面的手记月历） ---- */
+/* ---- Calendar（可翻面的手记月历） ----
+   外层 .calendar-card 只负责占位和透视；真正的卡片表面（底色、描边、圆角、阴影、留白）
+   放在正反两个 .cal-face 上，这样翻面时是整个卡面一起转，而不是卡面里的内容单独转。 */
 
-.calendar-card {
+.calendar-card.bento-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   perspective: 1400px;
+}
+
+.calendar-card.bento-card::before {
+  display: none;
 }
 
 .cal-flip {
@@ -1964,14 +1975,21 @@ a.bento-card:hover {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  padding: clamp(1.25rem, 2vw, 1.7rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
+.calendar-card:hover .cal-face {
+  border-color: var(--line-strong);
+}
+
 .cal-back {
   transform: rotateY(180deg);
-  border-radius: 14px;
-  background: var(--card);
 }
 
 .calendar-head {
