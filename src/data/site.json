@@ -9,17 +9,47 @@
   "favicon": "/favicon.svg",
   "ogImage": "/og.png",
   "nav": [
-    { "label": "首页", "href": "/" },
-    { "label": "文章", "href": "/archive/" },
-    { "label": "相册", "href": "/photos/" },
-    { "label": "项目", "href": "/projects/" },
-    { "label": "友链", "href": "/friends/" },
-    { "label": "关于", "href": "/about/" }
+    {
+      "label": "首页",
+      "href": "/"
+    },
+    {
+      "label": "文章",
+      "href": "/archive/"
+    },
+    {
+      "label": "相册",
+      "href": "/photos/"
+    },
+    {
+      "label": "项目",
+      "href": "/projects/"
+    },
+    {
+      "label": "友链",
+      "href": "/friends/"
+    },
+    {
+      "label": "关于",
+      "href": "/about/"
+    }
   ],
   "social": [
-    { "label": "GitHub", "href": "https://github.com/", "icon": "github" },
-    { "label": "邮箱", "href": "mailto:hello@example.com", "icon": "mail" },
-    { "label": "RSS", "href": "/rss.xml", "icon": "rss" }
+    {
+      "label": "GitHub",
+      "href": "https://github.com/",
+      "icon": "github"
+    },
+    {
+      "label": "邮箱",
+      "href": "mailto:1454638454@qq.com",
+      "icon": "mail"
+    },
+    {
+      "label": "RSS",
+      "href": "/rss.xml",
+      "icon": "rss"
+    }
   ],
   "analytics": {
     "busuanzi": true
