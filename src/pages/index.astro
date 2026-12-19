@@ -31,17 +31,23 @@ const runningDays = Math.max(
 <BaseLayout>
   <Fragment slot="head">
     <script is:inline data-astro-rerun>
-      // 荧光笔标题入场：每次会话只播一次；在首次绘制前决定，避免闪一下完整高亮
+      // 首屏入场（荧光笔标题 + 卡片按 0.2s 间隔依次浮现）每次会话只播一次；
+      // 在首次绘制前决定，避免闪一下静态内容。从别的页面切回首页时不会再重播。
       (() => {
         const root = document.documentElement;
-        root.classList.remove('hero-intro');
+        root.classList.remove('hero-intro', 'bento-intro');
         try {
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          if (sessionStorage.getItem('hero-intro-v1') === '1') return;
-          sessionStorage.setItem('hero-intro-v1', '1');
-          root.classList.add('hero-intro');
+          if (sessionStorage.getItem('hero-intro-v1') !== '1') {
+            sessionStorage.setItem('hero-intro-v1', '1');
+            root.classList.add('hero-intro');
+          }
+          if (sessionStorage.getItem('bento-intro-v1') !== '1') {
+            sessionStorage.setItem('bento-intro-v1', '1');
+            root.classList.add('bento-intro');
+          }
         } catch {
-          /* 存不了就不播，保持静态高亮 */
+          /* 存不了就不播，保持静态内容 */
         }
       })();
     </script>

@@ -1124,22 +1124,24 @@ a.bento-card:hover {
   }
 }
 
-/* fill 只保留 backwards：入场结束后释放 translate，hover / 视差才能接管 */
-.bento > .bento-card {
+/* 卡片入场只在本次会话第一次进入首页时播放（预绘制脚本会给 <html> 加 .bento-intro）。
+   fill 只保留 backwards：入场结束后释放 translate，hover / 视差才能接管。
+   用 :where() 包住 html 限定，不提高优先级，手机端的 .is-reveal-pending / .is-revealed 仍能覆盖它。 */
+:where(html.bento-intro) .bento > .bento-card {
   animation: card-in 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 /* 每张卡片错开 0.2s 依次浮现。
    这里按卡片的类名而不是 nth-child：组件附带的 script 也是 .bento 的子元素，
    会打乱 nth-child 计数，导致靠后的卡片拿不到延迟。 */
-.bento > .hero-card { animation-delay: 0s; }
-.bento > .photo-card { animation-delay: 0.2s; }
-.bento > .time-card { animation-delay: 0.4s; }
-.bento > .posts-card { animation-delay: 0.6s; }
-.bento > .project-card { animation-delay: 0.8s; }
-.bento > .calendar-card { animation-delay: 1s; }
-.bento > .stats-card { animation-delay: 1.2s; }
-.bento > .gallery-card { animation-delay: 1.4s; }
+:where(html.bento-intro) .bento > .hero-card { animation-delay: 0s; }
+:where(html.bento-intro) .bento > .photo-card { animation-delay: 0.2s; }
+:where(html.bento-intro) .bento > .time-card { animation-delay: 0.4s; }
+:where(html.bento-intro) .bento > .posts-card { animation-delay: 0.6s; }
+:where(html.bento-intro) .bento > .project-card { animation-delay: 0.8s; }
+:where(html.bento-intro) .bento > .calendar-card { animation-delay: 1s; }
+:where(html.bento-intro) .bento > .stats-card { animation-delay: 1.2s; }
+:where(html.bento-intro) .bento > .gallery-card { animation-delay: 1.4s; }
 
 @media (prefers-reduced-motion: reduce) {
   .bento > .bento-card {

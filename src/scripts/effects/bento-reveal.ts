@@ -13,6 +13,9 @@ export const initBentoReveal = (): void => {
 
   const bento = document.querySelector<HTMLElement>('.bento');
   if (!bento) return;
+  // 与卡片错峰入场绑定：只有本次会话第一次进入首页才启用滚动揭示，
+  // 从其他页面切回首页时卡片直接展示，不再隐藏或重播。
+  if (!document.documentElement.classList.contains('bento-intro')) return;
   const cards = Array.from(bento.querySelectorAll<HTMLElement>(':scope > .bento-card'));
   if (cards.length === 0) return;
 
