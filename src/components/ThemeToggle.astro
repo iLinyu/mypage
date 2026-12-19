@@ -23,34 +23,51 @@
 </button>
 
 <script>
+  import { prefersReducedMotion } from '../scripts/effects/motion';
+  import { applyTheme, nextTheme, syncThemeToggleLabel } from '../scripts/effects/theme';
+  import { isViewTransitionActive, runViewTransition } from '../scripts/effects/view-transition';
+
   // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新绑定
   const init = () => {
-    const root = document.documentElement;
     const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-
     if (!button || button.dataset.bound === '1') return;
     button.dataset.bound = '1';
 
-    const syncLabel = () => {
-      const dark = root.dataset.theme === 'dark';
-      const label = dark ? '切换到浅色模式' : '切换到深色模式';
-      button.setAttribute('aria-label', label);
-      button.title = label;
-    };
-
-    syncLabel();
+    syncThemeToggleLabel();
 
     button.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {
-        // 隐私模式下无法写入时忽略即可
-      }
-      meta?.setAttribute('content', next === 'dark' ? '#0c0c0a' : '#f3f3ef');
-      syncLabel();
+      // 墨滴还在扩散时忽略连点，避免新旧快照错位
+      if (isViewTransitionActive()) return;
+      const next = nextTheme();
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      ) + 2;
+
+      runViewTransition({
+        className: 'theme-vt',
+        update: () => applyTheme(next),
+        onReady: (_vt, root) => {
+          if (prefersReducedMotion()) return;
+          // 新主题像一滴墨从按钮处晕开：只对「新 root」做圆形 clip-path 揭示
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${radius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            } as KeyframeAnimationOptions,
+          );
+        },
+      });
     });
   };
 

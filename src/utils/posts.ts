@@ -31,6 +31,32 @@ export function postUrl(post: Post): string {
   return `/posts/${post.id}/`;
 }
 
+let titleNameCache: WeakMap<Post, string> | null = null;
+
+/**
+ * 文章标题共享元素转场的名字：列表页与正文页必须算出同一个值。
+ * slug 清洗成合法 CSS 标识片段，再加 FNV-1a 短哈希避免重名。
+ */
+export function postTitleTransitionName(post: Post): string {
+  if (!titleNameCache) titleNameCache = new WeakMap();
+  const cached = titleNameCache.get(post);
+  if (cached) return cached;
+
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < post.id.length; i++) {
+    hash ^= post.id.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const slug =
+    post.id
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'post';
+  const name = `post-title-${slug}-${(hash >>> 0).toString(36)}`;
+  titleNameCache.set(post, name);
+  return name;
+}
+
 export function tagUrl(tag: string): string {
   return `/tags/${encodeURIComponent(tag)}/`;
 }

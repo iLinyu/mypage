@@ -5,6 +5,7 @@ import { SITE } from '../config';
 import { formatMonthDay, getYear } from '../utils/formatDate';
 import {
   getPublishedPosts,
+  postTitleTransitionName,
   postUrl,
   tagUrl,
   type Post,
@@ -45,7 +46,7 @@ const years = [...byYear.entries()];
         <p class="empty-state">还没有文章。</p>
       ) : (
         years.map(([year, yearPosts]) => (
-          <section class="year-group" aria-labelledby={`year-${year}`}>
+          <section class="year-group rise" aria-labelledby={`year-${year}`}>
             <h2 class="year-heading" id={`year-${year}`}>
               {year}
               <span class="count">{yearPosts.length} 篇</span>
@@ -57,7 +58,10 @@ const years = [...byYear.entries()];
                     {formatMonthDay(post.data.pubDate)}
                   </time>
                   <div class="post-body">
-                    <h3 class="post-title">
+                    <h3
+                      class="post-title"
+                      transition:name={postTitleTransitionName(post)}
+                    >
                       <a href={postUrl(post)}>{post.data.title}</a>
                     </h3>
                     {post.data.tags.length > 0 && (

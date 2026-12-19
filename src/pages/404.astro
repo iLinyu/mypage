@@ -20,4 +20,11 @@ import { SITE } from '../config';
       )
     }
   </div>
+
+  <script>
+    import { initLion404 } from '../scripts/effects/lion404';
+
+    initLion404();
+    document.addEventListener('astro:page-load', initLion404);
+  </script>
 </BaseLayout>

@@ -192,6 +192,83 @@ html {
   ::view-transition-new(root) {
     animation: none;
   }
+
+  /* 带名字的共享元素（照片、标题）也一并停掉，不只 root */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* 同文档转场（主题墨滴、灯箱飞入）：临时压掉全站的 root 上浮/淡出，
+   旧页静止垫底，新页叠在上面；类名由 view-transition.ts 在结束时移除。 */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root),
+html.lightbox-vt::view-transition-old(root),
+html.lightbox-vt::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+}
+
+html.theme-vt::view-transition-new(root),
+html.lightbox-vt::view-transition-new(root) {
+  z-index: 1;
+}
+
+html.theme-vt::view-transition-old(root),
+html.lightbox-vt::view-transition-old(root) {
+  z-index: 0;
+}
+
+/* 主题切换的快照不要抓到「颜色渐变到一半」的中间态 */
+html.theme-vt *,
+html.theme-vt *::before,
+html.theme-vt *::after {
+  transition: none !important;
+}
+
+/* ---- 滚动入场（scroll-reveal.ts）----
+   默认可见；只有脚本给视口下方的 .rise 加上 .reveal-pending 才暂时隐藏。
+   首屏元素在硬加载时用 .is-entering 播一次错峰动画，SPA 换页不再重复。 */
+
+.rise.reveal-pending {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+.rise.reveal-pending.is-visible {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.55s ease var(--reveal-delay, 0ms),
+    translate 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms);
+}
+
+.rise.is-entering {
+  animation: rise-in 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise.reveal-pending {
+    opacity: 1 !important;
+    translate: none !important;
+    transition: none !important;
+  }
+
+  .rise.is-entering {
+    animation: none !important;
+  }
 }
 
 body {
@@ -386,6 +463,101 @@ hr {
   color: #111110;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* ---- 首屏荧光笔入场（每次会话一次，由 index.astro 的预绘制脚本加类）---- */
+
+.hero-lead {
+  display: inline-block;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-marker {
+  from {
+    background-position: -108% 0;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    background-position: 0 0;
+    opacity: 1;
+  }
+}
+
+.hero-intro .hero-top {
+  animation: hero-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.05s backwards;
+}
+
+.hero-intro .hero-title .hero-lead {
+  animation: hero-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.12s backwards;
+}
+
+/* 一笔刷过去：笔刷带是写死青柠色的内联 SVG（CSS 变量进不了 data URI），
+   结束后就停在带毛边的笔触上，回到静态页面的实心圆角块也依然协调 */
+.hero-intro .hl {
+  border-radius: 5px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23d8f45f' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: -108% 0;
+  animation: hero-marker 0.68s cubic-bezier(0.32, 0.72, 0.24, 1) 0.26s both;
+}
+
+.hero-intro .hero-bio {
+  animation: hero-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.38s backwards;
+}
+
+.hero-intro .hero-actions {
+  animation: hero-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.46s backwards;
+}
+
+.hero-intro .hero-art {
+  animation: hero-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s backwards;
+}
+
+.hero-intro .hero-foot {
+  animation: hero-fade 0.5s ease 0.52s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-intro .hero-top,
+  .hero-intro .hero-title .hero-lead,
+  .hero-intro .hl,
+  .hero-intro .hero-bio,
+  .hero-intro .hero-actions,
+  .hero-intro .hero-art,
+  .hero-intro .hero-foot {
+    animation: none !important;
+  }
+
+  .hero-intro .hl {
+    background-image: none;
+    background-color: var(--lime);
+    background-position: 0 0;
+    opacity: 1;
+  }
 }
 
 .btn {
@@ -856,6 +1028,8 @@ hr {
 }
 
 .bento-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -864,7 +1038,8 @@ hr {
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: var(--shadow);
-  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+  /* 位移交给独立属性 translate，transform 留给指针倾斜/拖拽等 JS 动效 */
+  transition: translate 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
     border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
@@ -873,23 +1048,56 @@ hr {
 }
 
 a.bento-card:hover {
-  transform: translateY(-3px);
+  translate: 0 -3px;
   box-shadow: var(--shadow-hover);
+}
+
+/* 指针追光：垫在卡片背景之上、内容之下，不挡点击 */
+.bento-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--lime) 26%, transparent),
+    transparent 70%
+  );
+  opacity: var(--spot, 0);
+  transition: opacity 0.25s ease;
+}
+
+/* 3D 倾斜由 bento-pointer.ts 写 --tilt-x / --tilt-y，只有悬停时才有 transform */
+.bento-card.is-tilting {
+  z-index: 3;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: translate 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.35s ease, box-shadow 0.35s ease, transform 0.09s linear;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-card::before {
+    display: none;
+  }
 }
 
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    translate: 0 14px;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: 0 0;
   }
 }
 
+/* fill 只保留 backwards：入场结束后释放 translate，hover / 视差才能接管 */
 .bento > .bento-card {
-  animation: card-in 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: card-in 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 .bento > .bento-card:nth-child(2) {
@@ -1094,6 +1302,14 @@ a.bento-card:hover {
   max-width: none;
   rotate: var(--sticker-rotate);
   scale: 1;
+  /* 景深视差（--par-*）与拖拽（--drag-*）直接写在这里；
+     待机漂浮用 translate 属性、悬停用 scale/rotate 属性，互不抢道 */
+  transform: translate3d(
+      calc(var(--par-x, 0px) + var(--drag-x, 0px)),
+      calc(var(--par-y, 0px) + var(--drag-y, 0px)),
+      0
+    )
+    rotate(var(--drag-rot, 0deg));
   transform-origin: 50% 70%;
   filter: drop-shadow(0 8px 12px rgba(17, 17, 16, 0.2));
   user-select: none;
@@ -1173,6 +1389,8 @@ a.bento-card:hover {
   width: min(100%, 200px);
   height: auto;
   filter: drop-shadow(0 18px 22px rgba(17, 17, 16, 0.1));
+  /* 景深视差写在 translate 上，和悬停的 scale 互不干扰 */
+  translate: var(--par-x, 0px) var(--par-y, 0px);
   transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
     filter 0.4s ease;
 }
@@ -1267,6 +1485,108 @@ a.bento-card:hover {
 .photo-arrow svg {
   width: 0.9rem;
   height: 0.9rem;
+}
+
+/* ---- 轮换：5 秒进度环 + Ken Burns + 拖拽 ---- */
+
+.photo-progress {
+  display: none;
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    var(--lime) calc(var(--photo-progress, 0) * 1turn),
+    rgba(17, 17, 16, 0.28) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  filter: drop-shadow(0 1px 2px rgba(17, 17, 16, 0.35));
+}
+
+.photo-card[data-rotatable='true'] .photo-progress {
+  display: block;
+}
+
+.photo-card[data-rotatable='true'] {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.photo-card[data-rotatable='true'] .photo-cover {
+  will-change: transform, opacity;
+}
+
+.photo-card[data-rotatable='true'] .photo-cover.kb-0 {
+  animation: photo-kb-0 6.4s cubic-bezier(0.25, 0.4, 0.35, 1) both;
+}
+
+.photo-card[data-rotatable='true'] .photo-cover.kb-1 {
+  animation: photo-kb-1 6.4s cubic-bezier(0.25, 0.4, 0.35, 1) both;
+}
+
+.photo-card[data-rotatable='true'] .photo-cover.kb-2 {
+  animation: photo-kb-2 6.4s cubic-bezier(0.25, 0.4, 0.35, 1) both;
+}
+
+.photo-card[data-rotatable='true'] .photo-cover.kb-3 {
+  animation: photo-kb-3 6.4s cubic-bezier(0.25, 0.4, 0.35, 1) both;
+}
+
+.photo-card[data-rotatable='true'].is-paused .photo-cover {
+  animation-play-state: paused;
+}
+
+/* 跟手阶段不要过渡，松手后移除这个类，旧图的淡出才会顺滑 */
+.photo-card.is-dragging .photo-cover {
+  transition: none;
+}
+
+.photo-card.is-dragging {
+  cursor: grabbing;
+}
+
+@keyframes photo-kb-0 {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(-1.5%, -1.2%, 0);
+  }
+}
+
+@keyframes photo-kb-1 {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(1.5%, -1%, 0);
+  }
+}
+
+@keyframes photo-kb-2 {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(-1%, 1.2%, 0);
+  }
+}
+
+@keyframes photo-kb-3 {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(1%, 1.2%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-card[data-rotatable='true'] .photo-cover {
+    animation: none !important;
+  }
 }
 
 .photo-meta {
@@ -1445,6 +1765,47 @@ a.bento-card:hover {
   opacity: 0.12;
   filter: blur(4px);
   pointer-events: none;
+}
+
+/* 天气氛围层：画布垫在内容下面，中心用遮罩挖空一点，避免抢时钟的戏 */
+.time-weather-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  -webkit-mask-image: radial-gradient(
+    120% 95% at 50% 46%,
+    transparent 10%,
+    rgba(0, 0, 0, 0.3) 48%,
+    #000 92%
+  );
+  mask-image: radial-gradient(
+    120% 95% at 50% 46%,
+    transparent 10%,
+    rgba(0, 0, 0, 0.3) 48%,
+    #000 92%
+  );
+}
+
+.time-card.has-weather-fx .time-weather-fx {
+  opacity: 0.95;
+}
+
+.time-card > .time-head,
+.time-card > .time-body,
+.time-card > .time-foot {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-weather-fx {
+    transition: none;
+  }
 }
 
 /* ---- Latest posts ---- */
@@ -1757,8 +2118,18 @@ a.bento-card:hover {
   display: none;
 }
 
-.music-widget.is-collapsed .mw-cover {
+.music-widget.is-collapsed .mw-cover-wrap {
+  width: 40px;
+  height: 40px;
   flex: none;
+}
+
+.music-widget.is-collapsed .mw-spectrum {
+  display: none;
+}
+
+.music-widget.is-collapsed .mw-mini-bars {
+  display: flex;
 }
 
 .music-widget.is-collapsed .mw-controls {
@@ -1778,9 +2149,17 @@ a.bento-card:hover {
 
 .mw-top {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
   gap: 0.7rem;
   align-items: center;
+}
+
+.mw-cover-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
 }
 
 .mw-cover {
@@ -1790,6 +2169,73 @@ a.bento-card:hover {
   border: 1px solid var(--line);
   object-fit: cover;
   background: var(--card-soft);
+}
+
+/* 封面外圈的频谱环：只画在 canvas 上，随播放起伏；收起时改由小竖条接力 */
+.mw-spectrum {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.mw-mini-bars {
+  display: none;
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 15px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  pointer-events: none;
+}
+
+.mw-mini-bars i {
+  display: block;
+  flex: none;
+  width: 2px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--ink-soft);
+  transition: height 0.25s ease, background-color 0.25s ease;
+}
+
+.music-widget.is-collapsed.is-playing .mw-mini-bars i {
+  background: var(--lime-deep);
+  animation: mw-eq 0.7s ease-in-out infinite alternate;
+}
+
+.music-widget.is-collapsed.is-playing .mw-mini-bars i:nth-child(2) {
+  animation-duration: 0.55s;
+  animation-delay: -0.2s;
+}
+
+.music-widget.is-collapsed.is-playing .mw-mini-bars i:nth-child(3) {
+  animation-duration: 0.82s;
+  animation-delay: -0.4s;
+}
+
+@keyframes mw-eq {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-widget.is-collapsed.is-playing .mw-mini-bars i {
+    animation: none;
+    height: 6px;
+  }
 }
 
 .music-widget.is-playing .mw-cover {
@@ -2509,25 +2955,52 @@ a.bento-card:hover {
    ========================================================================== */
 
 /* 阅读进度条：贴在视口顶边的一条青柠线 */
+/* 阅读进度墨线：墨色线身 + 青柠笔锋，末端一颗小墨滴（--read-progress 由脚本写 0..1） */
 .read-progress {
+  --read-progress: 0;
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 70;
-  height: 2px;
+  height: 3px;
   pointer-events: none;
 }
 
-.read-progress span {
+#read-progress-bar {
   display: block;
+  width: calc(var(--read-progress, 0) * 100%);
   height: 100%;
+  border-radius: 0 2px 2px 0;
+  /* 用宽度而不是 scaleX：渐变不会被压扁，青柠笔锋始终跟着线头走 */
+  background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 78%, var(--lime-deep) 100%);
+  transition: width 0.12s linear;
+}
+
+.read-progress-nib {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--read-progress, 0) * 100%);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 52% 48% 58% 42%;
   background: var(--lime-deep);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 0.12s linear;
+  box-shadow: 0 0 0 2px var(--lime-wash), 0 1px 4px rgba(17, 17, 16, 0.28);
+  opacity: 0;
+  transform: rotate(-22deg) scaleX(1.18);
+  transition: left 0.12s linear, opacity 0.2s ease;
+}
+
+.read-progress.is-started .read-progress-nib {
+  opacity: 1;
+}
+
+.read-progress.is-done .read-progress-nib {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .read-progress span {
+  #read-progress-bar,
+  .read-progress-nib {
     transition: none;
   }
 }
@@ -3388,6 +3861,13 @@ body:has(.lightbox[open]) {
   overflow: hidden;
 }
 
+/* 打开弹窗时锁滚动，但保留滚动条槽位：避免布局宽度跳变打断 View Transition */
+html:has(.lightbox[open]),
+html:has(.cmdk[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 @media (max-width: 900px) {
   .photo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3426,27 +3906,107 @@ body:has(.lightbox[open]) {
 
 /* ---- Lightbox ---- */
 
+/* 灯箱：dialog 本身透明，.lightbox-card 才是可见的卡片（也是转场里的常驻主体）；
+   照片主图在开合瞬间临时获得 lightbox-photo 这个名字做共享元素 morph。 */
 .lightbox {
-  width: min(1000px, 94vw);
+  position: relative;
+  width: min(1120px, 100vw);
+  max-width: 100vw;
   max-height: 92vh;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--card);
+  background: transparent;
   color: var(--ink);
+  /* 外框比卡片宽一圈给光晕留位置；overflow: hidden 防止光晕把移动端撑出横向滚动，
+     也避免视口尺寸变化打断 View Transition */
   overflow: hidden;
 }
 
-.lightbox::backdrop {
-  background: rgba(10, 10, 8, 0.78);
-  backdrop-filter: blur(6px);
+.lightbox-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(1000px, 94vw);
+  max-height: 92vh;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.6);
+  view-transition-name: lightbox-card;
 }
 
-.lightbox img {
+/* 照片主色光晕：颜色由 dominant-color.ts 算出来写成 --glow-r/g/b；
+   只在卡片两侧多出来的那一圈里可见，不产生任何布局溢出 */
+.lightbox-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      70% 70% at 30% 32%,
+      rgba(var(--glow-r, 216), var(--glow-g, 244), var(--glow-b, 95), 0.65),
+      transparent 70%
+    ),
+    radial-gradient(60% 60% at 72% 68%, rgba(216, 244, 95, 0.35), transparent 72%);
+  filter: blur(38px);
+  opacity: 0.9;
+}
+
+.lightbox::backdrop {
+  background:
+    radial-gradient(
+      48vw 48vh at 50% 46%,
+      rgba(var(--glow-r, 216), var(--glow-g, 244), var(--glow-b, 95), 0.18),
+      transparent 72%
+    ),
+    rgba(10, 10, 8, 0.8);
+  backdrop-filter: blur(8px);
+}
+
+.lightbox-img {
   width: 100%;
-  max-height: 78vh;
+  height: auto;
+  max-height: calc(92vh - 58px);
   object-fit: contain;
   background: #111110;
+}
+
+.lightbox.has-filmstrip .lightbox-img {
+  max-height: calc(92vh - 122px);
+}
+
+.lightbox-img.is-swapping {
+  animation: lightbox-img-in 0.32s ease both;
+}
+
+@keyframes lightbox-img-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 共享元素 morph：让大图和缩略图的形变从容一点 */
+::view-transition-group(lightbox-photo) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+::view-transition-old(lightbox-photo),
+::view-transition-new(lightbox-photo) {
+  animation-duration: 0.32s;
+}
+
+::view-transition-group(lightbox-card) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .lightbox-caption {
@@ -3458,6 +4018,58 @@ body:has(.lightbox[open]) {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--muted);
+}
+
+.lightbox-filmstrip {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  scrollbar-width: none;
+}
+
+.lightbox-filmstrip::-webkit-scrollbar {
+  display: none;
+}
+
+.lightbox-thumb {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-soft);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lightbox-thumb:hover {
+  opacity: 0.9;
+}
+
+.lightbox-thumb[aria-current='true'] {
+  opacity: 1;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--lime-soft);
+}
+
+.lightbox-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-img.is-swapping {
+    animation: none;
+  }
 }
 
 .lightbox-close {
@@ -3880,5 +4492,411 @@ body:has(.lightbox[open]) {
 
   .page {
     margin-top: 1rem;
+  }
+}
+
+/* ==========================================================================
+   贴纸彩蛋（stickers.ts / lion404.ts）
+   ========================================================================== */
+
+.sticker.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+html.edit-mode .sticker.is-draggable {
+  cursor: default;
+  touch-action: auto;
+}
+
+/* 拖拽中：停掉漂浮与悬停过渡，浮到卡片之上；所在卡片临时解除裁切 */
+.sticker.is-dragging {
+  animation: none !important;
+  transition: none !important;
+  scale: 1.08;
+  z-index: 40;
+  cursor: grabbing;
+}
+
+html.is-sticker-dragging .bento-card.is-sticker-host {
+  overflow: visible;
+  z-index: 30;
+}
+
+.fx-sparkles {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-sparkle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: var(--lime-deep);
+  clip-path: polygon(
+    50% 0%,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0% 50%,
+    39% 39%
+  );
+  animation: sparkle-fly 0.62s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+@keyframes sparkle-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx, 0px), var(--sy, -20px)) scale(var(--sc, 1))
+      rotate(var(--sr, 90deg));
+  }
+}
+
+/* 404 狮子：偷看 + 跳跃，位置完全由自定义属性驱动 */
+.not-found .sticker-404 {
+  transform: translate3d(
+      calc(var(--lion-x, 0px) + var(--peek-x, 0px)),
+      calc(var(--lion-y, 0px) + var(--peek-y, 0px)),
+      0
+    )
+    rotate(calc(var(--peek-rot, 0deg) + var(--lion-rot, 0deg)));
+  will-change: transform;
+  touch-action: manipulation;
+}
+
+.not-found .sticker-404.is-hoppable {
+  cursor: pointer;
+}
+
+html.edit-mode .not-found .sticker-404 {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker.is-draggable {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .fx-sparkle {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   ⌘K 命令面板（CommandPalette.astro + command-palette.ts）
+   ========================================================================== */
+
+body:has(.cmdk[open]) {
+  overflow: hidden;
+}
+
+.cmdk {
+  width: min(600px, calc(100vw - 1.5rem));
+  max-width: 100vw;
+  max-height: 82dvh;
+  margin: 10dvh auto auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.cmdk[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition: opacity 0.18s ease, translate 0.18s cubic-bezier(0.22, 0.61, 0.36, 1),
+    scale 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@starting-style {
+  .cmdk[open] {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 0.985;
+  }
+}
+
+.cmdk::backdrop {
+  background: rgba(10, 10, 8, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.cmdk-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(70dvh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.5);
+}
+
+.cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cmdk-prompt {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 7px;
+  background: var(--lime);
+  color: #111110;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.cmdk-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.cmdk-input::placeholder {
+  color: var(--muted);
+}
+
+.cmdk-input:focus,
+.cmdk-input:focus-visible {
+  outline: none;
+}
+
+.cmdk-esc {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.cmdk-results {
+  max-height: 52dvh;
+  padding: 0.4rem 0.45rem 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.cmdk-group + .cmdk-group {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.cmdk-group-label {
+  padding: 0.35rem 0.6rem 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cmdk-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cmdk-option.is-active {
+  background: var(--lime-wash);
+  box-shadow: inset 3px 0 0 var(--lime-deep);
+}
+
+.cmdk-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.cmdk-option.is-active .cmdk-glyph {
+  border-color: var(--lime-deep);
+  background: var(--lime);
+  color: #111110;
+}
+
+.cmdk-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.02rem;
+  min-width: 0;
+}
+
+.cmdk-label {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdk-option-hint {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdk-meta {
+  flex: none;
+  max-width: 9rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdk-empty {
+  padding: 1.4rem 0.8rem;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.cmdk-empty-sub {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.cmdk-note {
+  padding: 0.45rem 0.7rem 0.2rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.cmdk-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 0.95rem;
+  border-top: 1px solid var(--line);
+  background: var(--card-soft);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.cmdk-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.cmdk-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1;
+}
+
+.cmdk-foot .cmdk-shortcut {
+  margin-left: auto;
+}
+
+@media (max-width: 600px) {
+  .cmdk {
+    width: calc(100vw - 1rem);
+    margin-top: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  .cmdk-input {
+    font-size: 16px;
+  }
+
+  .cmdk-meta {
+    display: none;
+  }
+
+  .cmdk-results {
+    max-height: 54dvh;
+  }
+}
+
+/* 触屏和窄屏上没有键盘快捷键可提示，直接把底部提示条收起 */
+@media (max-width: 600px), (hover: none) {
+  .cmdk-foot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk[open] {
+    transition: none;
   }
 }

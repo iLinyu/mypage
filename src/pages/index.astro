@@ -5,7 +5,7 @@ import Sticker from '../components/Sticker.astro';
 import TimeCard from '../components/TimeCard.astro';
 import CalendarCard from '../components/CalendarCard.astro';
 import { SITE } from '../config';
-import { getPublishedPosts, postUrl } from '../utils/posts';
+import { getPublishedPosts, postTitleTransitionName, postUrl } from '../utils/posts';
 import { formatMonthDay } from '../utils/formatDate';
 
 const posts = await getPublishedPosts();
@@ -29,6 +29,24 @@ const runningDays = Math.max(
 ---
 
 <BaseLayout>
+  <Fragment slot="head">
+    <script is:inline data-astro-rerun>
+      // 荧光笔标题入场：每次会话只播一次；在首次绘制前决定，避免闪一下完整高亮
+      (() => {
+        const root = document.documentElement;
+        root.classList.remove('hero-intro');
+        try {
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          if (sessionStorage.getItem('hero-intro-v1') === '1') return;
+          sessionStorage.setItem('hero-intro-v1', '1');
+          root.classList.add('hero-intro');
+        } catch {
+          /* 存不了就不播，保持静态高亮 */
+        }
+      })();
+    </script>
+  </Fragment>
+
   <div class="home-main">
     <div class="home-container">
       <div class="bento">
@@ -57,7 +75,7 @@ const runningDays = Math.max(
           <div class="hero-body">
             <div class="hero-copy">
               <h1 class="hero-title" id="hero-title">
-                <span data-edit="profile.headlineLead">{SITE.profile.headlineLead}</span><br />
+                <span class="hero-lead" data-edit="profile.headlineLead">{SITE.profile.headlineLead}</span><br />
                 <span class="hl" data-edit="profile.headlineHighlight">
                   {SITE.profile.headlineHighlight}
                 </span>
@@ -109,6 +127,7 @@ const runningDays = Math.max(
                 id="photo-cover"
                 src={featuredPhoto.src}
                 alt={featuredPhoto.alt}
+                draggable="false"
                 transition:name={canRotate ? undefined : 'photo-0'}
               />
               {canRotate && (
@@ -118,11 +137,13 @@ const runningDays = Math.max(
                   alt=""
                   aria-hidden="true"
                   decoding="async"
+                  draggable="false"
                 />
               )}
               <div class="photo-overlay">
                 <span class="kicker">Featured photo</span>
                 <span class="photo-arrow" aria-hidden="true">
+                  <span class="photo-progress"></span>
                   <Icon name="arrow-up-right" size={14} />
                 </span>
                 <div class="photo-meta" data-edit-array="photos">
@@ -152,7 +173,11 @@ const runningDays = Math.max(
                   <a href={postUrl(post)}>
                     <span class="mini-index">0{index + 1}</span>
                     <span class="mini-main">
-                      <span class="mini-title" data-edit-post={`${post.id}:title`}>
+                      <span
+                        class="mini-title"
+                        data-edit-post={`${post.id}:title`}
+                        transition:name={postTitleTransitionName(post)}
+                      >
                         {post.data.title}
                       </span>
                       <span class="mini-meta">
@@ -318,133 +343,15 @@ const runningDays = Math.max(
   <script type="application/json" id="photo-rotator-data" set:html={photosJson}></script>
 
   <script>
-    // ---- 首页 Featured photo 轮换 ----
-    // 用两层叠放的 img 做交叉淡入；悬停/聚焦、切后台、编辑模式下暂停，
-    // 开启「减少动态效果」时保持静态首图。SPA 换页后由 astro:page-load 重新初始化。
-    let stopRotator: (() => void) | null = null;
+    import { initBentoPointer } from '../scripts/effects/bento-pointer';
+    import { initPhotoRotator } from '../scripts/effects/photo-rotator';
 
-    const initPhotoRotator = () => {
-      stopRotator?.();
-      stopRotator = null;
-
-      const card = document.getElementById('photo-card');
-      const data = document.getElementById('photo-rotator-data');
-      const coverA = document.getElementById('photo-cover') as HTMLImageElement | null;
-      const coverB = document.getElementById('photo-cover-next') as HTMLImageElement | null;
-      if (!card || !data || !coverA || !coverB) return;
-
-      const photos = JSON.parse(data.textContent || '[]') as {
-        src: string;
-        alt: string;
-        caption: string;
-        date: string;
-      }[];
-      if (photos.length < 2) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-      const captionEl = card.querySelector<HTMLElement>('.photo-caption');
-      const dateEl = card.querySelector<HTMLElement>('.photo-date');
-      const metaEl = card.querySelector<HTMLElement>('.photo-meta');
-
-      const INTERVAL = 5000;
-
-      let index = 0;
-      let front: HTMLImageElement = coverA;
-      let back: HTMLImageElement = coverB;
-      let timer: number | null = null;
-      let busy = false;
-      let paused = false;
-
-      const advance = () => {
-        if (busy || paused) return;
-        if (document.documentElement.classList.contains('edit-mode')) return;
-        if (document.hidden) return;
-
-        const nextIndex = (index + 1) % photos.length;
-        const photo = photos[nextIndex];
-        busy = true;
-
-        const preload = new Image();
-        const finish = () => {
-          preload.onload = null;
-          preload.onerror = null;
-          if (!busy) return;
-          busy = false;
-          // 预加载期间用户可能悬停或开始编辑，此时本次先不换
-          if (paused || document.documentElement.classList.contains('edit-mode')) return;
-
-          back.src = photo.src;
-          back.alt = photo.alt;
-          back.removeAttribute('aria-hidden');
-          front.alt = '';
-          front.setAttribute('aria-hidden', 'true');
-          front.classList.remove('is-active');
-          back.classList.add('is-active');
-          [front, back] = [back, front];
-          index = nextIndex;
-
-          if (captionEl) captionEl.textContent = photo.caption;
-          if (dateEl) dateEl.textContent = photo.date;
-          if (metaEl) {
-            metaEl.classList.remove('is-swapping');
-            void metaEl.offsetWidth;
-            metaEl.classList.add('is-swapping');
-          }
-          card.setAttribute('aria-label', `查看相册：${photo.caption}`);
-        };
-
-        preload.onload = finish;
-        preload.onerror = () => {
-          busy = false;
-        };
-        preload.src = photo.src;
-        if (preload.complete && preload.naturalWidth > 0) finish();
-      };
-
-      const pause = () => {
-        paused = true;
-      };
-      const resume = () => {
-        paused = false;
-      };
-
-      // 桌面悬停暂停，触屏不绑（触屏点一下就会跳转相册）
-      const canHover = window.matchMedia('(hover: hover)').matches;
-      if (canHover) {
-        card.addEventListener('pointerenter', pause);
-        card.addEventListener('pointerleave', resume);
-      }
-      const onFocusIn = () => pause();
-      const onFocusOut = (event: FocusEvent) => {
-        const related = event.relatedTarget;
-        if (!(related instanceof Node) || !card.contains(related)) resume();
-      };
-      card.addEventListener('focusin', onFocusIn);
-      card.addEventListener('focusout', onFocusOut);
-
-      const onVisibility = () => {
-        paused = document.hidden;
-      };
-      document.addEventListener('visibilitychange', onVisibility);
-
-      timer = window.setInterval(advance, INTERVAL);
-
-      stopRotator = () => {
-        if (timer !== null) {
-          window.clearInterval(timer);
-          timer = null;
-        }
-        document.removeEventListener('visibilitychange', onVisibility);
-        card.removeEventListener('focusin', onFocusIn);
-        card.removeEventListener('focusout', onFocusOut);
-        if (canHover) {
-          card.removeEventListener('pointerenter', pause);
-          card.removeEventListener('pointerleave', resume);
-        }
-      };
+    const initHome = () => {
+      initBentoPointer();
+      initPhotoRotator();
     };
 
-    initPhotoRotator();
-    document.addEventListener('astro:page-load', initPhotoRotator);
+    initHome();
+    document.addEventListener('astro:page-load', initHome);
   </script>
 </BaseLayout>

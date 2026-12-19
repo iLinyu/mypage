@@ -7,6 +7,7 @@ const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
 ---
 
 <aside class="bento-card time-card">
+  <canvas class="time-weather-fx" id="time-weather-fx" aria-hidden="true"></canvas>
   <span class="time-glow" aria-hidden="true"></span>
 
   <div class="time-head">
@@ -44,6 +45,8 @@ const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
 </aside>
 
 <script>
+  import { weatherScene } from '../scripts/effects/weather-scene';
+
   // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化；
   // 离开首页后旧时钟节点被丢弃，定时器在检测到节点脱离文档后自行停止。
   let timer = 0;
@@ -70,6 +73,7 @@ const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
     temperature: number;
     description: string;
     icon: string;
+    isDay?: boolean;
   }
 
   const applyWeather = (data: WeatherData) => {
@@ -92,6 +96,10 @@ const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
     }
     if (!matched && icons.length > 0) icons[0].hidden = false;
     box.hidden = false;
+
+    // 天气行真正显示后才启动粒子；同场景重复调用不会重启
+    const card = box.closest<HTMLElement>('.time-card');
+    if (card) weatherScene.set(card, { icon: data.icon, isDay: data.isDay });
   };
 
   const loadWeather = () => {
@@ -130,6 +138,9 @@ const zoneLabel = timezone.replaceAll('_', ' ').toUpperCase();
   };
 
   const init = () => {
+    // 离开首页后旧卡片已脱离文档：先停掉旧粒子和观察器
+    weatherScene.prune();
+
     const clock = document.getElementById('local-clock');
     const dateEl = document.getElementById('local-date');
     if (!clock || clock.dataset.bound === '1') return;

@@ -5,7 +5,7 @@ import Comments from '../components/Comments.astro';
 import PageStats from '../components/PageStats.astro';
 import { SITE } from '../config';
 import { formatChineseDate } from '../utils/formatDate';
-import { postUrl, tagUrl, type Post } from '../utils/posts';
+import { postTitleTransitionName, postUrl, tagUrl, type Post } from '../utils/posts';
 import type { ReadingStats } from '../utils/readingTime';
 
 interface Heading {
@@ -53,13 +53,18 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 
   <div class="read-progress" aria-hidden="true">
     <span id="read-progress-bar"></span>
+    <span class="read-progress-nib"></span>
   </div>
 
   <div class="post-shell">
     <article class="post" data-pagefind-body>
       <header class="post-header">
         <p class="kicker" data-pagefind-ignore>Article · 文章</p>
-        <h1 data-pagefind-meta="title" data-edit-post={`${post.id}:title`}>
+        <h1
+          data-pagefind-meta="title"
+          data-edit-post={`${post.id}:title`}
+          transition:name={postTitleTransitionName(post)}
+        >
           {post.data.title}
         </h1>
         <div class="post-meta" data-pagefind-ignore>
@@ -191,8 +196,9 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
         });
       });
 
-      // ---- 阅读进度条 ----
+      // ---- 阅读进度墨线 ----
       const progressBar = document.getElementById('read-progress-bar');
+      const progressWrap = progressBar?.closest<HTMLElement>('.read-progress') ?? null;
       const article = document.querySelector<HTMLElement>('.post');
 
       if (progressHandler) {
@@ -201,7 +207,7 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
         progressHandler = null;
       }
 
-      if (progressBar && article) {
+      if (progressBar && progressWrap && article) {
         let progressTicking = false;
         const updateProgress = () => {
           if (progressTicking) return;
@@ -210,11 +216,16 @@ const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
             const rect = article.getBoundingClientRect();
             const total = rect.height - window.innerHeight;
             const ratio = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
-            progressBar.style.transform = `scaleX(${ratio})`;
+            // 线用 scaleX，笔尖用 left 百分比：笔尖不会被拉扁
+            progressWrap.style.setProperty('--read-progress', ratio.toFixed(4));
+            progressWrap.classList.toggle('is-started', ratio > 0.001);
+            progressWrap.classList.toggle('is-done', ratio >= 0.999);
             progressTicking = false;
           });
         };
 
+        progressWrap.style.setProperty('--read-progress', '0');
+        progressWrap.classList.remove('is-started', 'is-done');
         progressHandler = updateProgress;
         document.addEventListener('scroll', updateProgress, { passive: true });
         window.addEventListener('resize', updateProgress);

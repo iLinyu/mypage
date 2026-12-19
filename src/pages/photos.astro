@@ -5,6 +5,7 @@ import Sticker from '../components/Sticker.astro';
 import { SITE } from '../config';
 
 const photos = SITE.photos;
+const multi = photos.length > 1;
 ---
 
 <BaseLayout title="相册" description="一些日常的切片：光、颜色和偶尔的走神。">
@@ -65,27 +66,60 @@ const photos = SITE.photos;
     }
   </div>
 
-  <dialog class="lightbox" id="lightbox" aria-label="照片预览">
-    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
-      <Icon name="close" size={16} />
-    </button>
-    <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="上一张">
-      <Icon name="chevron-left" size={18} />
-    </button>
-    <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="下一张">
-      <Icon name="chevron-right" size={18} />
-    </button>
-    <img id="lightbox-img" alt="" />
-    <div class="lightbox-caption">
-      <span id="lightbox-caption-text"></span>
-      <span class="lightbox-meta">
-        <span class="lightbox-count" id="lightbox-count"></span>
-        <span id="lightbox-date"></span>
-      </span>
+  <dialog
+    class:list={['lightbox', multi && 'has-filmstrip']}
+    id="lightbox"
+    aria-label="照片预览"
+  >
+    <div class="lightbox-aura" aria-hidden="true"></div>
+    <div class="lightbox-card">
+      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">
+        <Icon name="close" size={16} />
+      </button>
+      <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="上一张">
+        <Icon name="chevron-left" size={18} />
+      </button>
+      <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="下一张">
+        <Icon name="chevron-right" size={18} />
+      </button>
+      <img class="lightbox-img" id="lightbox-img" alt="" decoding="async" />
+      <div class="lightbox-caption">
+        <span id="lightbox-caption-text"></span>
+        <span class="lightbox-meta">
+          <span class="lightbox-count" id="lightbox-count"></span>
+          <span id="lightbox-date"></span>
+        </span>
+      </div>
+      {
+        multi && (
+          <div class="lightbox-filmstrip" role="group" aria-label="照片列表">
+            {photos.map((photo, i) => (
+              <button
+                class="lightbox-thumb"
+                type="button"
+                aria-label={`查看第 ${i + 1} 张：${photo.caption}`}
+              >
+                <img src={photo.src} alt="" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
+        )
+      }
     </div>
   </dialog>
 
   <script>
+    import { dominantColor } from '../scripts/effects/dominant-color';
+    import { prefersReducedMotion } from '../scripts/effects/motion';
+    import { runViewTransition } from '../scripts/effects/view-transition';
+
+    // 页面开始切换时，先把还开着的灯箱关掉、把动态 view-transition-name 清干净
+    let pendingCleanup: (() => void) | null = null;
+    document.addEventListener('astro:before-preparation', () => {
+      pendingCleanup?.();
+      pendingCleanup = null;
+    });
+
     // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化
     const init = () => {
       const dialog = document.getElementById('lightbox') as HTMLDialogElement | null;
@@ -96,19 +130,56 @@ const photos = SITE.photos;
       const close = document.getElementById('lightbox-close');
       const prevBtn = document.getElementById('lightbox-prev');
       const nextBtn = document.getElementById('lightbox-next');
-      if (!dialog || dialog.dataset.bound === '1') return;
+      if (!dialog || !image || dialog.dataset.bound === '1') return;
       dialog.dataset.bound = '1';
 
       const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('.photo-open'));
+      if (openers.length === 0) return;
+      const tiles = openers.map((button) => button.closest<HTMLElement>('.photo-tile'));
+      const thumbs = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.lightbox-thumb'));
       const multi = openers.length > 1;
       if (prevBtn) prevBtn.hidden = !multi;
       if (nextBtn) nextBtn.hidden = !multi;
       if (count) count.hidden = !multi;
 
       let index = 0;
+      let glowToken = 0;
+      let lightboxBusy = false;
+      let pendingClose = false;
+      let cancelled = false;
 
+      // ---- 主色光晕 ----
+      const applyGlow = async (src: string) => {
+        const token = ++glowToken;
+        const color = await dominantColor(src);
+        if (token !== glowToken || cancelled) return;
+        dialog.style.setProperty('--glow-r', String(color.r));
+        dialog.style.setProperty('--glow-g', String(color.g));
+        dialog.style.setProperty('--glow-b', String(color.b));
+      };
+
+      // ---- 胶片条 ----
+      const syncThumbs = (instant = false) => {
+        thumbs.forEach((thumb, i) => {
+          if (i === index) thumb.setAttribute('aria-current', 'true');
+          else thumb.removeAttribute('aria-current');
+        });
+        const active = thumbs[index];
+        if (!active || !dialog.open) return;
+        try {
+          active.scrollIntoView({
+            block: 'nearest',
+            inline: 'center',
+            behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
+          });
+        } catch {
+          /* 不支持选项的老浏览器忽略 */
+        }
+      };
+
+      // ---- 切到某一张（灯箱打开期间也用于左右切换） ----
       const showAt = (next: number) => {
-        if (openers.length === 0 || !image) return;
+        if (openers.length === 0) return;
         index = (next + openers.length) % openers.length;
         const button = openers[index];
         const src = button.dataset.src;
@@ -118,23 +189,182 @@ const photos = SITE.photos;
         if (caption) caption.textContent = button.dataset.caption ?? '';
         if (date) date.textContent = button.dataset.date ?? '';
         if (count) count.textContent = `${index + 1} / ${openers.length}`;
+        void applyGlow(src);
+        syncThumbs();
+
+        if (dialog.open) {
+          image.classList.remove('is-swapping');
+          void image.offsetWidth;
+          image.classList.add('is-swapping');
+        }
       };
 
+      const focusCurrentOpener = () => {
+        const opener = openers[index];
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+      };
+
+      // ---- 打开 ----
+      const openDirect = () => {
+        if (!dialog.open) dialog.showModal();
+        syncThumbs(true);
+      };
+
+      const openWithTransition = () => {
+        const tileImg = tiles[index]?.querySelector<HTMLImageElement>('img');
+        if (!tileImg) {
+          openDirect();
+          return;
+        }
+
+        // 旧快照：网格缩略图带着 lightbox-photo；新快照：灯箱大图带着它
+        tileImg.style.viewTransitionName = 'lightbox-photo';
+        lightboxBusy = true;
+
+        let vt: ViewTransition | null = null;
+        try {
+          vt = runViewTransition({
+            className: 'lightbox-vt',
+            update: () => {
+              tileImg.style.removeProperty('view-transition-name');
+              image.style.viewTransitionName = 'lightbox-photo';
+              if (!dialog.open) dialog.showModal();
+            },
+          });
+        } catch {
+          vt = null;
+        }
+
+        if (!vt) {
+          // 降级（减少动效 / 不支持 / 已有其他转场）：update 已经同步执行
+          tileImg.style.removeProperty('view-transition-name');
+          image.style.removeProperty('view-transition-name');
+          lightboxBusy = false;
+          syncThumbs(true);
+          return;
+        }
+
+        const cleanup = () => {
+          lightboxBusy = false;
+          tileImg.style.removeProperty('view-transition-name');
+          if (cancelled) return;
+          syncThumbs(true);
+          if (pendingClose) {
+            pendingClose = false;
+            requestClose();
+          }
+        };
+        vt.finished.then(cleanup, cleanup);
+      };
+
+      const openAt = async (i: number) => {
+        if (dialog.open || lightboxBusy) return;
+        showAt(i);
+        // 等大图解码完再开始转场，避免快照里是新图但还没画出来
+        try {
+          await image.decode?.();
+        } catch {
+          /* 解码失败也照常打开 */
+        }
+        if (cancelled || dialog.open || lightboxBusy) return;
+        openWithTransition();
+      };
+
+      // ---- 关闭 ----
+      const closeDirect = () => {
+        image.style.removeProperty('view-transition-name');
+        image.style.removeProperty('opacity');
+        dialog.close();
+        focusCurrentOpener();
+      };
+
+      const closeWithTransition = () => {
+        const finalIndex = index;
+        const tileImg = tiles[finalIndex]?.querySelector<HTMLImageElement>('img');
+        if (!tileImg || prefersReducedMotion()) {
+          closeDirect();
+          return;
+        }
+
+        // 旧快照：灯箱大图带名字；新快照：名字回到当前这张对应的网格缩略图
+        image.style.viewTransitionName = 'lightbox-photo';
+        lightboxBusy = true;
+
+        let vt: ViewTransition | null = null;
+        try {
+          vt = runViewTransition({
+            className: 'lightbox-vt',
+            update: () => {
+              image.style.removeProperty('view-transition-name');
+              tileImg.style.viewTransitionName = 'lightbox-photo';
+              dialog.close();
+            },
+          });
+        } catch {
+          vt = null;
+        }
+
+        if (!vt) {
+          image.style.removeProperty('view-transition-name');
+          tileImg.style.removeProperty('view-transition-name');
+          lightboxBusy = false;
+          if (!cancelled) focusCurrentOpener();
+          return;
+        }
+
+        const cleanup = () => {
+          tileImg.style.removeProperty('view-transition-name');
+          image.style.removeProperty('view-transition-name');
+          lightboxBusy = false;
+          if (!cancelled) focusCurrentOpener();
+          if (pendingClose) {
+            pendingClose = false;
+            if (dialog.open) requestClose();
+          }
+        };
+        vt.finished.then(cleanup, cleanup);
+      };
+
+      function requestClose() {
+        if (!dialog.open) return;
+        if (lightboxBusy) {
+          pendingClose = true;
+          return;
+        }
+        closeWithTransition();
+      }
+
+      // ---- 事件 ----
       openers.forEach((button, i) => {
         button.addEventListener('click', () => {
-          if (!dialog) return;
-          showAt(i);
-          dialog.showModal();
+          void openAt(i);
         });
       });
 
-      prevBtn?.addEventListener('click', () => showAt(index - 1));
-      nextBtn?.addEventListener('click', () => showAt(index + 1));
-      close?.addEventListener('click', () => dialog?.close());
+      thumbs.forEach((thumb, i) => {
+        thumb.addEventListener('click', () => {
+          if (lightboxBusy) return;
+          showAt(i);
+        });
+      });
+
+      prevBtn?.addEventListener('click', () => {
+        if (!lightboxBusy) showAt(index - 1);
+      });
+      nextBtn?.addEventListener('click', () => {
+        if (!lightboxBusy) showAt(index + 1);
+      });
+      close?.addEventListener('click', requestClose);
+
+      // Esc：先拦住原生关闭，走和按钮一致的转场关闭
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        requestClose();
+      });
 
       // 键盘 ← → 切换
       dialog.addEventListener('keydown', (event) => {
-        if (!multi) return;
+        if (!multi || lightboxBusy) return;
         if (event.key === 'ArrowLeft') {
           event.preventDefault();
           showAt(index - 1);
@@ -154,7 +384,7 @@ const photos = SITE.photos;
         { passive: true },
       );
       dialog.addEventListener('touchend', (event) => {
-        if (touchStartX === null || !multi) {
+        if (touchStartX === null || !multi || lightboxBusy) {
           touchStartX = null;
           return;
         }
@@ -165,8 +395,19 @@ const photos = SITE.photos;
       });
 
       dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target === dialog) requestClose();
       });
+
+      pendingCleanup = () => {
+        cancelled = true;
+        pendingClose = false;
+        lightboxBusy = false;
+        image.style.removeProperty('view-transition-name');
+        for (const tile of tiles) {
+          tile?.querySelector<HTMLImageElement>('img')?.style.removeProperty('view-transition-name');
+        }
+        if (dialog.open) dialog.close();
+      };
     };
 
     init();

@@ -1,0 +1,44 @@
+---
+// ⌘K 命令面板：静态壳子，数据来自 /command-index.json 与 Pagefind，逻辑在 command-palette.ts。
+---
+
+<dialog class="cmdk" id="cmdk" aria-label="命令面板" data-pagefind-ignore>
+  <div class="cmdk-panel">
+    <div class="cmdk-head">
+      <span class="cmdk-prompt" aria-hidden="true">›</span>
+      <input
+        class="cmdk-input"
+        id="cmdk-input"
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        aria-controls="cmdk-results"
+        aria-label="搜索文章、页面或输入命令"
+        placeholder="搜索文章、页面，或输入命令…"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+      />
+      <kbd class="cmdk-esc">esc</kbd>
+    </div>
+    <div
+      class="cmdk-results"
+      id="cmdk-results"
+      role="listbox"
+      aria-label="命令与搜索结果"
+    ></div>
+    <div class="cmdk-foot">
+      <span class="cmdk-hint"><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span class="cmdk-hint"><kbd>↵</kbd> 打开</span>
+      <span class="cmdk-hint cmdk-shortcut"><kbd>⌘K</kbd> 随时呼出</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { setupCommandPalette } from '../scripts/effects/command-palette';
+
+  setupCommandPalette();
+</script>

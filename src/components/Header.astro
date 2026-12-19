@@ -39,7 +39,16 @@ function isActive(href: string): boolean {
         <span class="location-dot" aria-hidden="true"></span>
         {SITE.profile.location}
       </span>
-      <a class="icon-btn" href="/search/" aria-label="搜索文章" title="搜索文章">
+      <a
+        class="icon-btn"
+        href="/search/"
+        data-command-open
+        aria-haspopup="dialog"
+        aria-controls="cmdk"
+        aria-keyshortcuts="Meta+K Control+K"
+        aria-label="搜索与命令（Ctrl/⌘ + K）"
+        title="搜索与命令（Ctrl/⌘ + K）"
+      >
         <Icon name="search" size={17} />
       </a>
       <ThemeToggle />

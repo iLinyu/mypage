@@ -31,13 +31,17 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
       </button>
 
       <div class="mw-top" id="mw-top">
-        <img
-          class="mw-cover"
-          id="mw-cover"
-          src={firstTrack.cover}
-          alt=""
-          loading="lazy"
-        />
+        <div class="mw-cover-wrap">
+          <img
+            class="mw-cover"
+            id="mw-cover"
+            src={firstTrack.cover}
+            alt=""
+            loading="lazy"
+          />
+          <canvas class="mw-spectrum" id="mw-spectrum" aria-hidden="true"></canvas>
+          <span class="mw-mini-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
         <div class="mw-info" data-edit-array="music.playlist">
           <p class="mw-title" id="mw-title">{firstTrack.name}</p>
           <p class="mw-artist" id="mw-artist">{firstTrack.artist}</p>
@@ -94,6 +98,13 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         })();
       </script>
       <script>
+        import { clamp, prefersReducedMotion, watchReducedMotion } from '../scripts/effects/motion';
+        import {
+          MUSIC_COMMAND_EVENT,
+          emitMusicState,
+          type MusicCommand,
+        } from '../scripts/effects/music-bus';
+
         const section = document.getElementById('music-widget');
         const data = document.getElementById('mw-playlist');
         const audio = new Audio();
@@ -110,28 +121,8 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         const bar = document.getElementById('mw-bar');
         const currentEl = document.getElementById('mw-current');
         const durationEl = document.getElementById('mw-duration');
-
-        // ---- 收起 / 展开 ----
-        const applyCollapsed = (collapsed: boolean) => {
-          section?.classList.toggle('is-collapsed', collapsed);
-          if (!collapseBtn) return;
-          const label = collapsed ? '展开播放器' : '收起播放器';
-          collapseBtn.setAttribute('aria-expanded', String(!collapsed));
-          collapseBtn.setAttribute('aria-label', label);
-          collapseBtn.setAttribute('title', label);
-        };
-
-        applyCollapsed(Boolean(section?.classList.contains('is-collapsed')));
-
-        collapseBtn?.addEventListener('click', () => {
-          const collapsed = !section?.classList.contains('is-collapsed');
-          applyCollapsed(collapsed);
-          try {
-            localStorage.setItem('mw-collapsed', collapsed ? '1' : '0');
-          } catch {
-            /* ignore */
-          }
-        });
+        const spectrumCanvas = document.getElementById('mw-spectrum') as HTMLCanvasElement | null;
+        const spectrumCtx = spectrumCanvas?.getContext('2d') ?? null;
 
         const tracks = JSON.parse(data?.textContent || '[]') as {
           name: string;
@@ -149,9 +140,293 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           return `${minutes}:${String(seconds).padStart(2, '0')}`;
         };
 
+        const emitState = () => {
+          emitMusicState({
+            playing: Boolean(section?.classList.contains('is-playing')),
+            title: title?.textContent ?? '',
+            artist: artist?.textContent ?? '',
+            index,
+            count: tracks.length,
+            collapsed: Boolean(section?.classList.contains('is-collapsed')),
+          });
+        };
+
+        // -----------------------------------------------------------------
+        // 频谱：优先真实 AnalyserNode；没接上时用稳定的合成律动兜底。
+        // 音频图绝不能静音播放：只在用户手势里 resume 成功后才接入。
+        // -----------------------------------------------------------------
+        const SPECTRUM_BARS = 32;
+        const levels = new Array<number>(SPECTRUM_BARS).fill(0);
+        let visRaf: number | null = null;
+        let visLast = 0;
+        let visTime = 0;
+        let visCanvasSize = 0;
+
+        // 所有曲目都同源才启用 Web Audio；混入跨域曲目会因 CORS 被静音
+        const graphAllowed =
+          tracks.length > 0 &&
+          tracks.every((track) => {
+            try {
+              return new URL(track.url, location.href).origin === location.origin;
+            } catch {
+              return false;
+            }
+          });
+
+        let audioCtx: AudioContext | null = null;
+        let analyser: AnalyserNode | null = null;
+        let graphConnected = false;
+        let graphTask: Promise<void> | null = null;
+        let freqData: Uint8Array<ArrayBuffer> | null = null;
+        let gestureSeen = false;
+
+        const hasUserActivation = () => {
+          const activation = (
+            navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }
+          ).userActivation;
+          // 支持 userActivation 的浏览器以它为准（比自记手势更准确）；
+          // 不支持的（旧 Safari）退回到是否见过任何手势
+          if (activation) return activation.hasBeenActive === true;
+          return gestureSeen;
+        };
+
+        const onCtxStateChange = () => {
+          if (!graphConnected || !audioCtx) return;
+          const state = audioCtx.state as string;
+          if ((state === 'suspended' || state === 'interrupted') && !audio.paused) {
+            // 系统把音频上下文挂起：宁可暂停并同步 UI，也不要「显示在播但没声音」
+            audio.pause();
+            setPlaying(false);
+          }
+        };
+
+        const connectGraph = async () => {
+          if (!graphAllowed || graphConnected) return;
+          const Ctor =
+            window.AudioContext ??
+            (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+              .webkitAudioContext;
+          if (!Ctor) return;
+
+          if (!audioCtx) {
+            try {
+              audioCtx = new Ctor();
+            } catch {
+              return;
+            }
+          }
+          try {
+            if (audioCtx.state !== 'running') {
+              // 个别浏览器在手势外返回的 resume() 会一直 pending；最多等一小会儿，
+              // 没跑起来就放弃本次，下一次手势再试，绝不拿原生播放去冒险
+              await Promise.race([
+                audioCtx.resume(),
+                new Promise<void>((resolve) => {
+                  window.setTimeout(resolve, 160);
+                }),
+              ]);
+            }
+          } catch {
+            /* 下一次手势再试 */
+          }
+          if (!audioCtx || audioCtx.state !== 'running' || graphConnected) return;
+
+          try {
+            const source = audioCtx.createMediaElementSource(audio);
+            const node = audioCtx.createAnalyser();
+            node.fftSize = 128;
+            node.smoothingTimeConstant = 0.8;
+            source.connect(node);
+            node.connect(audioCtx.destination);
+            analyser = node;
+            freqData = new Uint8Array(new ArrayBuffer(node.frequencyBinCount));
+            graphConnected = true;
+            audioCtx.addEventListener('statechange', onCtxStateChange);
+          } catch {
+            /* 接不上就继续用合成频谱，播放本身不受影响 */
+          }
+        };
+
+        const ensureAudioGraph = (): Promise<void> => {
+          if (!graphAllowed || prefersReducedMotion()) return Promise.resolve();
+          if (graphConnected) {
+            // 已接线但系统把上下文挂起（来电、切后台等）：在下一次手势里把它唤醒
+            if (!audioCtx || audioCtx.state === 'running') return Promise.resolve();
+            if (!hasUserActivation()) return Promise.resolve();
+            return Promise.race([
+              audioCtx.resume().catch(() => {}),
+              new Promise<void>((resolve) => {
+                window.setTimeout(resolve, 160);
+              }),
+            ]).then(() => {});
+          }
+          if (!hasUserActivation()) return Promise.resolve();
+          if (!graphTask) {
+            graphTask = connectGraph().finally(() => {
+              graphTask = null;
+            });
+          }
+          return graphTask;
+        };
+
+        const resizeSpectrum = (): boolean => {
+          if (!spectrumCanvas || !spectrumCtx) return false;
+          const cssSize = Math.round(spectrumCanvas.getBoundingClientRect().width);
+          if (cssSize < 8) return false;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const px = Math.round(cssSize * dpr);
+          if (spectrumCanvas.width !== px || spectrumCanvas.height !== px) {
+            spectrumCanvas.width = px;
+            spectrumCanvas.height = px;
+          }
+          spectrumCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          visCanvasSize = cssSize;
+          return true;
+        };
+
+        const drawSpectrum = (dt: number, animate: boolean) => {
+          if (!spectrumCtx) return;
+          if (!visCanvasSize && !resizeSpectrum()) return;
+          const size = visCanvasSize;
+          const c = size / 2;
+          const innerR = c * 0.7;
+          const maxBar = c * 0.21;
+          const lineWidth = Math.max(1.6, c * 0.065);
+
+          spectrumCtx.clearRect(0, 0, size, size);
+          spectrumCtx.lineCap = 'round';
+
+          if (!animate) {
+            levels.fill(0);
+            spectrumCtx.beginPath();
+            spectrumCtx.arc(c, c, innerR - 1, 0, Math.PI * 2);
+            spectrumCtx.strokeStyle = 'rgba(216, 244, 95, 0.3)';
+            spectrumCtx.lineWidth = 1;
+            spectrumCtx.stroke();
+            return;
+          }
+
+          let real = false;
+          if (graphConnected && analyser && freqData) {
+            try {
+              analyser.getByteFrequencyData(freqData);
+              real = true;
+            } catch {
+              real = false;
+            }
+          }
+
+          // 底圈
+          spectrumCtx.beginPath();
+          spectrumCtx.arc(c, c, innerR - 1, 0, Math.PI * 2);
+          spectrumCtx.strokeStyle = 'rgba(216, 244, 95, 0.16)';
+          spectrumCtx.lineWidth = 1;
+          spectrumCtx.stroke();
+
+          const blend = 1 - Math.exp(-Math.max(dt, 0.008) * (real ? 16 : 7));
+          const half = SPECTRUM_BARS / 2;
+
+          for (let i = 0; i < SPECTRUM_BARS; i++) {
+            const mirror = i < half ? i : SPECTRUM_BARS - 1 - i;
+            const t = mirror / (half - 1);
+            let target: number;
+
+            if (real && freqData) {
+              const maxBin = Math.floor(freqData.length * 0.72);
+              const start = Math.floor(Math.pow(t, 1.45) * maxBin);
+              const end = Math.max(start + 1, Math.floor(Math.pow((mirror + 1) / half, 1.45) * maxBin));
+              let sum = 0;
+              let n = 0;
+              for (let b = start; b < end && b < freqData.length; b++) {
+                sum += freqData[b];
+                n++;
+              }
+              target = clamp((sum / Math.max(1, n) / 255) * 1.5, 0, 1);
+            } else {
+              // 合成律动：两组不同频率的正弦叠加，看起来像在呼吸
+              const wave =
+                0.22 +
+                0.16 * Math.sin(visTime * 2.2 + mirror * 0.62) +
+                0.12 * Math.sin(visTime * 3.7 + mirror * 1.31 + 1.2) +
+                0.06 * Math.sin(visTime * 5.3 + mirror * 2.1);
+              target = clamp(wave, 0.04, 0.68);
+            }
+
+            levels[i] += (target - levels[i]) * blend;
+            const level = levels[i];
+            const angle = -Math.PI / 2 + (i / SPECTRUM_BARS) * Math.PI * 2;
+            const r0 = innerR;
+            const r1 = innerR + 1.2 + level * maxBar;
+            spectrumCtx.beginPath();
+            spectrumCtx.strokeStyle = `rgba(216, 244, 95, ${(0.5 + level * 0.45).toFixed(3)})`;
+            spectrumCtx.lineWidth = lineWidth;
+            spectrumCtx.moveTo(c + Math.cos(angle) * r0, c + Math.sin(angle) * r0);
+            spectrumCtx.lineTo(c + Math.cos(angle) * r1, c + Math.sin(angle) * r1);
+            spectrumCtx.stroke();
+          }
+        };
+
+        const canAnimateSpectrum = () =>
+          Boolean(section) &&
+          Boolean(spectrumCtx) &&
+          !prefersReducedMotion() &&
+          section!.classList.contains('is-playing') &&
+          !section!.classList.contains('is-collapsed') &&
+          !document.hidden;
+
+        const stopSpectrum = () => {
+          if (visRaf !== null) cancelAnimationFrame(visRaf);
+          visRaf = null;
+          visLast = 0;
+          levels.fill(0);
+        };
+
+        function spectrumLoop(now: number) {
+          visRaf = null;
+          if (!canAnimateSpectrum()) return;
+          const dt = visLast ? clamp((now - visLast) / 1000, 0, 0.05) : 0.016;
+          visLast = now;
+          visTime += dt;
+          resizeSpectrum();
+          drawSpectrum(dt, true);
+          if (canAnimateSpectrum()) visRaf = requestAnimationFrame(spectrumLoop);
+        }
+
+        function syncVisual() {
+          if (!spectrumCanvas || !spectrumCtx) return;
+          if (canAnimateSpectrum()) {
+            if (visRaf === null) {
+              visLast = 0;
+              resizeSpectrum();
+              visRaf = requestAnimationFrame(spectrumLoop);
+            }
+            return;
+          }
+          stopSpectrum();
+          // 展开且暂停时画一圈安静的细环；收起时 canvas 被隐藏，不用画
+          if (section && !section.classList.contains('is-collapsed') && resizeSpectrum()) {
+            drawSpectrum(0, false);
+          }
+        }
+
+        if (spectrumCanvas && typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => {
+            if (visRaf === null) syncVisual();
+          });
+          ro.observe(spectrumCanvas);
+        }
+
+        document.addEventListener('visibilitychange', syncVisual);
+        watchReducedMotion(() => syncVisual());
+
+        // -----------------------------------------------------------------
+        // 播放状态与音频图
+        // -----------------------------------------------------------------
         const setPlaying = (playing: boolean) => {
           section?.classList.toggle('is-playing', playing);
           toggle?.setAttribute('aria-label', playing ? '暂停' : '播放');
+          emitState();
+          syncVisual();
         };
 
         const paintProgress = () => {
@@ -159,6 +434,30 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           if (fill) fill.style.width = `${Math.min(100, ratio * 100)}%`;
           if (currentEl) currentEl.textContent = formatTime(audio.currentTime);
           bar?.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        };
+
+        const startPlayback = () => {
+          // 必须在点击/按键的同一调用栈里触发，才能拿到用户手势
+          void ensureAudioGraph().then(() => {
+            // 音频已接入但上下文没跑起来：宁可暂停，也不要「显示在播却静音」
+            if (
+              graphConnected &&
+              audioCtx &&
+              (audioCtx.state as string) !== 'running' &&
+              !audio.paused
+            ) {
+              audio.pause();
+              setPlaying(false);
+            }
+          });
+          audio.play().then(
+            () => setPlaying(true),
+            () => {
+              setPlaying(false);
+              // 某些事件（如 iOS 的 pointerdown）还不算有效手势，继续等下一个
+              if (audio.paused) waitForGesture();
+            },
+          );
         };
 
         const loadTrack = (nextIndex: number, autoplay: boolean) => {
@@ -173,20 +472,39 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           if (currentEl) currentEl.textContent = '0:00';
           if (durationEl) durationEl.textContent = '0:00';
           if (autoplay) {
-            audio.play().then(
-              () => setPlaying(true),
-              () => setPlaying(false),
-            );
+            startPlayback();
+          } else {
+            setPlaying(false);
           }
+          emitState();
         };
+
+        // ---- 收起 / 展开 ----
+        const applyCollapsed = (collapsed: boolean) => {
+          section?.classList.toggle('is-collapsed', collapsed);
+          if (!collapseBtn) return;
+          const label = collapsed ? '展开播放器' : '收起播放器';
+          collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseBtn.setAttribute('aria-label', label);
+          collapseBtn.title = label;
+          emitState();
+          syncVisual();
+        };
+
+        collapseBtn?.addEventListener('click', () => {
+          const collapsed = !section?.classList.contains('is-collapsed');
+          applyCollapsed(collapsed);
+          try {
+            localStorage.setItem('mw-collapsed', collapsed ? '1' : '0');
+          } catch {
+            /* ignore */
+          }
+        });
 
         if (toggle) {
           toggle.addEventListener('click', () => {
             if (audio.paused) {
-              audio.play().then(
-                () => setPlaying(true),
-                () => setPlaying(false),
-              );
+              startPlayback();
             } else {
               audio.pause();
               setPlaying(false);
@@ -202,6 +520,11 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           loadTrack(index + 1, !audio.paused);
         });
 
+        // 以真实音频事件为准同步 UI，避免各处 promise 回调和状态打架
+        audio.addEventListener('play', () => setPlaying(true));
+        audio.addEventListener('playing', () => setPlaying(true));
+        audio.addEventListener('pause', () => setPlaying(false));
+        audio.addEventListener('error', () => setPlaying(false));
         audio.addEventListener('timeupdate', paintProgress);
         audio.addEventListener('loadedmetadata', () => {
           if (durationEl) durationEl.textContent = formatTime(audio.duration);
@@ -226,6 +549,33 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
             audio.currentTime = Math.max(0, audio.currentTime - 5);
           }
           paintProgress();
+        });
+
+        // ---- 命令总线（命令面板用）----
+        window.addEventListener(MUSIC_COMMAND_EVENT, (event) => {
+          const command = (event as CustomEvent<MusicCommand>).detail;
+          switch (command) {
+            case 'toggle':
+              if (audio.paused) startPlayback();
+              else {
+                audio.pause();
+                setPlaying(false);
+              }
+              break;
+            case 'play':
+              if (audio.paused) startPlayback();
+              break;
+            case 'pause':
+              audio.pause();
+              setPlaying(false);
+              break;
+            case 'next':
+              loadTrack(index + 1, !audio.paused);
+              break;
+            case 'prev':
+              loadTrack(index - 1, !audio.paused);
+              break;
+          }
         });
 
         // ---- 自动播放 ----
@@ -256,17 +606,11 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         };
 
         const playOrArm = () => {
-          audio.play().then(
-            () => setPlaying(true),
-            () => {
-              setPlaying(false);
-              // 某些事件（如 iOS 的 pointerdown）还不算有效手势，继续等下一个
-              if (audio.paused) waitForGesture();
-            },
-          );
+          startPlayback();
         };
 
         const onFirstGesture = (event: Event) => {
+          void ensureAudioGraph();
           const target = event.target as Element | null;
           // 直接操作播放器自己的控制键时交给它们处理，避免刚自动开播又被点击暂停
           if (target?.closest?.('#mw-toggle, #mw-prev, #mw-next')) {
@@ -276,6 +620,24 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
           clearAutoplayWait();
           if (audio.paused) playOrArm();
         };
+
+        // 若音频在「允许自动播放」的情况下已经开播，任意首次手势都把真实分析器接上
+        const markGesture = () => {
+          gestureSeen = true;
+        };
+        autoplayEvents.forEach((type) => {
+          document.addEventListener(type, markGesture, { capture: true, passive: true, once: true });
+        });
+
+        const onAnyGesture = () => {
+          if (!prefersReducedMotion() && (!audio.paused || graphTask)) void ensureAudioGraph();
+        };
+        autoplayEvents.forEach((type) => {
+          document.addEventListener(type, onAnyGesture, { capture: true, passive: true });
+        });
+
+        // ---- 初始化 ----
+        applyCollapsed(Boolean(section?.classList.contains('is-collapsed')));
 
         if (tracks.length > 0) {
           loadTrack(0, false);
@@ -287,6 +649,7 @@ const playlistJson = JSON.stringify(playlist).replace(/</g, '\\u003c');
         document.addEventListener('astro:after-swap', () => {
           if (section && !document.getElementById('music-widget')) {
             document.body.appendChild(section);
+            syncVisual();
           }
         });
       </script>

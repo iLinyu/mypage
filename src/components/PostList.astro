@@ -1,6 +1,6 @@
 ---
 import { formatDotDate } from '../utils/formatDate';
-import { postUrl, tagUrl, type Post } from '../utils/posts';
+import { postTitleTransitionName, postUrl, tagUrl, type Post } from '../utils/posts';
 
 interface Props {
   posts: Post[];
@@ -13,14 +13,17 @@ const { posts } = Astro.props;
   posts.length === 0 ? (
     <p class="empty-state">这里还没有文章。</p>
   ) : (
-    <ul class="post-list">
+    <ul class="post-list rise">
       {posts.map((post) => (
         <li class="post-item">
           <time class="post-date" datetime={post.data.pubDate.toISOString()}>
             {formatDotDate(post.data.pubDate)}
           </time>
           <div class="post-body">
-            <h3 class="post-title">
+            <h3
+              class="post-title"
+              transition:name={postTitleTransitionName(post)}
+            >
               <a href={postUrl(post)}>{post.data.title}</a>
             </h3>
             {post.data.tags.length > 0 && (

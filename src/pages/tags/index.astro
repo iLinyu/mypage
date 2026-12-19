@@ -18,7 +18,7 @@ const tags = collectTags(posts);
       tags.length === 0 ? (
         <p class="empty-state">还没有标签。</p>
       ) : (
-        <div class="tag-cloud">
+        <div class="tag-cloud rise">
           {tags.map(({ tag, count }) => (
             <a href={tagUrl(tag)}>
               {tag}
