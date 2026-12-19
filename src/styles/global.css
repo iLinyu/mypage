@@ -1129,37 +1129,17 @@ a.bento-card:hover {
   animation: card-in 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
-.bento > .bento-card:nth-child(2) {
-  animation-delay: 0.04s;
-}
-
-.bento > .bento-card:nth-child(3) {
-  animation-delay: 0.08s;
-}
-
-.bento > .bento-card:nth-child(4) {
-  animation-delay: 0.12s;
-}
-
-.bento > .bento-card:nth-child(5) {
-  animation-delay: 0.16s;
-}
-
-.bento > .bento-card:nth-child(6) {
-  animation-delay: 0.2s;
-}
-
-.bento > .bento-card:nth-child(7) {
-  animation-delay: 0.24s;
-}
-
-.bento > .bento-card:nth-child(8) {
-  animation-delay: 0.28s;
-}
-
-.bento > .bento-card:nth-child(9) {
-  animation-delay: 0.32s;
-}
+/* 每张卡片错开 0.2s 依次浮现。
+   这里按卡片的类名而不是 nth-child：组件附带的 script 也是 .bento 的子元素，
+   会打乱 nth-child 计数，导致靠后的卡片拿不到延迟。 */
+.bento > .hero-card { animation-delay: 0s; }
+.bento > .photo-card { animation-delay: 0.2s; }
+.bento > .time-card { animation-delay: 0.4s; }
+.bento > .posts-card { animation-delay: 0.6s; }
+.bento > .project-card { animation-delay: 0.8s; }
+.bento > .calendar-card { animation-delay: 1s; }
+.bento > .stats-card { animation-delay: 1.2s; }
+.bento > .gallery-card { animation-delay: 1.4s; }
 
 @media (prefers-reduced-motion: reduce) {
   .bento > .bento-card {

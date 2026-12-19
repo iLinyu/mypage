@@ -50,8 +50,8 @@ export const initBentoReveal = (): void => {
           const card = entry.target as HTMLElement;
           if (!card.classList.contains('is-reveal-pending')) continue;
           observer?.unobserve(card);
-          // 一次滚进来好几张时错开一点，最多 210ms，避免拖沓
-          revealCard(card, Math.min(order * 70, 210));
+          // 与首屏入场的节奏一致：每张卡片之间间隔 0.2s
+          revealCard(card, order * 200);
           order += 1;
         }
       },
