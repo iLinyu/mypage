@@ -3975,37 +3975,32 @@ html.edit-mode .calendar-card .calendar-grid {
 
 /* ==========================================================================
    相册页
+   外壳直接复用 .page（与归档、标签、搜索、关于同一张米白纸面），
+   这里只定义页头与内部网格。
    ========================================================================== */
-
-.photos-page,
-.projects-page,
-.friends-page {
-  width: min(var(--home-width), 100% - 2.5rem);
-  margin: clamp(1.4rem, 3vw, 2.4rem) auto 0;
-}
 
 .page-intro {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 2rem;
-  margin-bottom: 2rem;
+  margin-bottom: 2.2rem;
 }
 
 .page-intro h1 {
-  margin: 0.55rem 0 0.6rem;
+  margin: 0.65rem 0 0.8rem;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .page-intro .lede {
-  max-width: 34em;
+  max-width: 40em;
   color: var(--muted);
   font-size: 0.95rem;
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
 .page-intro .count-note {
@@ -4133,20 +4128,19 @@ html:has(.cmdk[open]) {
 }
 
 @media (max-width: 560px) {
-  .photos-page,
-  .projects-page,
-  .friends-page {
-    width: min(var(--home-width), 100% - 1.75rem);
-  }
-
   .photo-grid {
     gap: 10px;
     grid-auto-rows: 160px;
   }
 
   .photo-tile figcaption {
-    padding: 1.6rem 0.8rem 0.7rem;
-    font-size: 0.85rem;
+    gap: 0.4rem;
+    padding: 1.6rem 0.65rem 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .photo-tile figcaption .mono {
+    font-size: 0.68rem;
   }
 }
 
