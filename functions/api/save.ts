@@ -4,7 +4,7 @@
 //   1. 会话 cookie（HS256 签名 JWT）校验
 //   2. Origin 必须等于 SITE_URL（或本地调试地址）
 //   3. 自定义头 X-Edit-Request: 1 —— 跨域 fetch 带自定义头会触发 CORS preflight 被浏览器拦截
-//   4. 路径白名单（validate.ts）：src/data 六文件、posts slug 规则、public 四目录
+//   4. 路径白名单（validate.ts）：src/data 白名单文件、posts slug 规则、public 四目录
 import type { PagesFunction } from '@cloudflare/workers-types';
 import { getConfig, isAllowedOrigin, type Env } from '../_shared/env';
 import { parseCookies } from '../_shared/cookies';
@@ -15,6 +15,7 @@ import {
   JSON_PATHS,
   MAX_UPLOAD_BYTES,
   SLUG_RE,
+  validateCalendarPayload,
   validateMime,
   validatePostPayload,
   validateUploadPath,
@@ -127,8 +128,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
         if (typeof payload.value !== 'object' || payload.value === null) {
           return err(400, 'invalid_request', 'replaceJson 的 value 必须是对象或数组');
         }
+        // 日历手记是用户逐日写的长文本：整文件替换时校验日期、去重、限长并排序
+        let nextValue: unknown = payload.value;
+        if (payload.path === 'src/data/calendar.json') {
+          const checked = validateCalendarPayload(payload.value);
+          if ('error' in checked) return err(400, 'invalid_request', checked.error);
+          nextValue = checked.data;
+        }
         const name = payload.path.replace('src/data/', '').replace('.json', '');
-        const content = JSON.stringify(payload.value, null, 2) + '\n';
+        const content = JSON.stringify(nextValue, null, 2) + '\n';
         const commit = await commitFile(
           session.token,
           cfg,

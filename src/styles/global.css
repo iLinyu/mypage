@@ -1940,7 +1940,39 @@ a.bento-card:hover {
   margin-top: 0.8rem;
 }
 
-/* ---- Calendar ---- */
+/* ---- Calendar（可翻面的手记月历） ---- */
+
+.calendar-card {
+  perspective: 1400px;
+}
+
+.cal-flip {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.calendar-card.is-flipped .cal-flip {
+  transform: rotateY(180deg);
+}
+
+.cal-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.cal-back {
+  transform: rotateY(180deg);
+  border-radius: 14px;
+  background: var(--card);
+}
 
 .calendar-head {
   display: flex;
@@ -2027,18 +2059,97 @@ a.bento-card:hover {
   place-items: center;
   aspect-ratio: 1 / 1;
   max-height: 2rem;
-  border-radius: 50%;
-  color: var(--ink-soft);
 }
 
-.calendar-grid .cal-day.is-today {
+.cal-day-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: 2rem;
+  max-height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+button.cal-day-btn {
+  cursor: pointer;
+}
+
+span.cal-day-btn.is-static {
+  cursor: default;
+}
+
+.cal-day-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* 有记录但不是今天：数字加深加粗，安静地突出 */
+.calendar-grid .cal-day.has-note:not(.is-today) .cal-day-btn {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calendar-grid .cal-day.is-today .cal-day-btn {
   background: var(--lime);
   color: #111110;
   font-weight: 600;
 }
 
+button.cal-day-btn:hover {
+  background: var(--lime-wash);
+  color: var(--ink);
+}
+
+.calendar-grid .cal-day.is-today button.cal-day-btn:hover {
+  background: var(--lime-deep);
+  color: #111110;
+}
+
 .calendar-grid .cal-day.is-blank {
   visibility: hidden;
+}
+
+/* 小标记：有特殊事件 / 手记的日期右下角亮一颗青柠小圆点 */
+.cal-day-btn .cal-dot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lime-deep);
+  box-shadow: 0 0 0 1.5px var(--card);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+.calendar-grid .cal-day.has-note .cal-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.calendar-grid .cal-day.is-today .cal-dot {
+  background: #111110;
+  box-shadow: 0 0 0 1.5px var(--lime);
+}
+
+/* 编辑模式下整块月历像其他可编辑内容一样有虚线提示，悬停某天即可写入 */
+html.edit-mode .calendar-card .calendar-grid {
+  outline: 1.5px dashed var(--lime-deep);
+  outline-offset: 5px;
+  border-radius: 8px;
 }
 
 .calendar-note {
@@ -2048,6 +2159,92 @@ a.bento-card:hover {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+/* ---- Calendar 背面：某一天的手记 ---- */
+
+.cal-back-head {
+  margin-bottom: 0.35rem;
+}
+
+.cal-note-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 11.5rem;
+  margin: 0.15rem 0 0.75rem;
+  padding: 0.1rem 0.2rem 0.1rem 0.85rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 2px solid var(--lime-deep);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.78;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.cal-note-body:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.cal-back-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.cal-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--card-soft);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.cal-back-btn:hover {
+  border-color: var(--lime-deep);
+  background: var(--lime);
+  color: #111110;
+}
+
+.cal-back-btn svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.cal-back-meta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-flip {
+    transition: none;
+  }
+
+  .cal-day-btn,
+  .cal-day-btn .cal-dot {
+    transition: none;
+  }
 }
 
 /* ---- Music widget（左下角悬浮播放器）---- */

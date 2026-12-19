@@ -1,6 +1,8 @@
 ---
 import Icon from './Icon.astro';
 import { SITE } from '../config';
+
+const notesJson = JSON.stringify(SITE.calendar).replace(/</g, '\\u003c');
 ---
 
 <section
@@ -9,43 +11,141 @@ import { SITE } from '../config';
   data-tz={SITE.profile.timezone}
   aria-labelledby="cal-title"
 >
-  <div class="calendar-head">
-    <div>
-      <span class="kicker">Month</span>
-      <h2 class="calendar-title" id="cal-title">
-        本月
-        <small id="cal-en">MONTH</small>
-      </h2>
+  <div class="cal-flip" id="cal-flip">
+    <div class="cal-face cal-front" id="cal-front">
+      <div class="calendar-head">
+        <div>
+          <span class="kicker">Month</span>
+          <h2 class="calendar-title" id="cal-title">
+            本月
+            <small id="cal-en">MONTH</small>
+          </h2>
+        </div>
+        <div class="calendar-nav">
+          <button type="button" id="cal-prev" aria-label="上个月">
+            <Icon name="chevron-left" size={12} />
+          </button>
+          <span id="cal-year">----</span>
+          <button type="button" id="cal-next" aria-label="下个月">
+            <Icon name="chevron-right" size={12} />
+          </button>
+        </div>
+      </div>
+
+      <div class="calendar-grid" id="cal-grid" role="grid" aria-label="月历">
+        <p class="mono">正在整理日历…</p>
+      </div>
+
+      <p class="calendar-note" id="cal-hint">今天也适合开始。</p>
     </div>
-    <div class="calendar-nav">
-      <button type="button" id="cal-prev" aria-label="上个月">
-        <Icon name="chevron-left" size={12} />
-      </button>
-      <span id="cal-year">----</span>
-      <button type="button" id="cal-next" aria-label="下个月">
-        <Icon name="chevron-right" size={12} />
-      </button>
+
+    <div
+      class="cal-face cal-back"
+      id="cal-back"
+      role="group"
+      aria-labelledby="cal-note-title"
+      aria-hidden="true"
+      inert
+    >
+      <div class="calendar-head cal-back-head">
+        <div>
+          <span class="kicker">Note</span>
+          <h2 class="calendar-title cal-note-title" id="cal-note-title">
+            某一天
+            <small></small>
+          </h2>
+        </div>
+      </div>
+
+      <div class="cal-note-body" id="cal-note-body" tabindex="0"></div>
+
+      <div class="cal-back-foot">
+        <button type="button" class="cal-back-btn" id="cal-back-btn">
+          <Icon name="chevron-left" size={12} />
+          返回日历
+        </button>
+        <span class="cal-back-meta" id="cal-note-meta"></span>
+      </div>
     </div>
   </div>
-
-  <div class="calendar-grid" id="cal-grid" role="grid" aria-label="月历">
-    <p class="mono">正在整理日历…</p>
-  </div>
-
-  <p class="calendar-note">今天也适合开始。</p>
 </section>
 
+<script type="application/json" id="cal-notes-data" set:html={notesJson}></script>
+
 <script>
+  import { watchEditMode } from '../scripts/effects/env';
+
+  interface CalendarNote {
+    date: string;
+    text: string;
+  }
+
+  const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const NOTE_MAX_CHARS = 2000;
+
+  // 模块级缓存：编辑保存后 1–2 分钟内服务端还在重建，
+  // 这期间在 SPA 里离开再回到首页时先用本地保存的最新记录。
+  let cachedNotes: Map<string, string> | null = null;
+  let cleanup: (() => void) | null = null;
+
+  const parseNotes = (raw: unknown): Map<string, string> => {
+    const map = new Map<string, string>();
+    const list = (raw as { notes?: unknown } | null)?.notes;
+    if (!Array.isArray(list)) return map;
+    for (const item of list) {
+      if (typeof item !== 'object' || item === null) continue;
+      const { date, text } = item as { date?: unknown; text?: unknown };
+      if (typeof date !== 'string' || !DATE_KEY_RE.test(date) || typeof text !== 'string') {
+        continue;
+      }
+      const value = text.trim();
+      if (value) map.set(date, value);
+    }
+    return map;
+  };
+
+  const serializeNotes = (map: Map<string, string>) => ({
+    notes: [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, text]) => ({ date, text }) as CalendarNote),
+  });
+
   // SPA 换页后 DOM 是新的而模块脚本不会重跑，用 astro:page-load 重新初始化
   const init = () => {
     const card = document.getElementById('calendar-card');
+    // 同一份 DOM 已经初始化过（首次加载会连续触发两次 init）：保留现有监听
+    if (card?.dataset.bound === '1') return;
+
+    cleanup?.();
+    cleanup = null;
+
     const grid = document.getElementById('cal-grid');
     const titleEl = document.getElementById('cal-title');
     const yearEl = document.getElementById('cal-year');
     const prev = document.getElementById('cal-prev');
     const next = document.getElementById('cal-next');
-    if (!card || card.dataset.bound === '1') return;
+    const front = document.getElementById('cal-front');
+    const back = document.getElementById('cal-back');
+    const noteTitle = document.getElementById('cal-note-title');
+    const noteBody = document.getElementById('cal-note-body');
+    const noteMeta = document.getElementById('cal-note-meta');
+    const hintEl = document.getElementById('cal-hint');
+    const backBtn = document.getElementById('cal-back-btn');
+    if (!card || !grid || !front || !back) return;
     card.dataset.bound = '1';
+
+    let notes: Map<string, string>;
+    if (cachedNotes) {
+      notes = cachedNotes;
+    } else {
+      const raw = document.getElementById('cal-notes-data')?.textContent ?? '{}';
+      try {
+        notes = parseNotes(JSON.parse(raw));
+      } catch {
+        notes = new Map<string, string>();
+      }
+      cachedNotes = notes;
+    }
 
     // 与时间卡一致：优先用访客的本地时区，拿不到再回退到配置时区
     const timezone = (() => {
@@ -102,8 +202,48 @@ import { SITE } from '../config';
     let viewYear = today.year;
     let viewMonth = today.month - 1;
 
+    let editMode = document.documentElement.classList.contains('edit-mode');
+    let lastTrigger: HTMLElement | null = null;
+    let lastTriggerDate = '';
+
+    const pad2 = (value: number) => String(value).padStart(2, '0');
+    const dateKey = (year: number, monthIndex: number, day: number) =>
+      `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+    const parseKey = (key: string) => {
+      const [year, month, day] = key.split('-').map(Number);
+      return { year, monthIndex: month - 1, day };
+    };
+    const weekdayLabel = (key: string) => {
+      const { year, monthIndex, day } = parseKey(key);
+      const dow = new Date(Date.UTC(year, monthIndex, day)).getUTCDay();
+      return `星期${weekdays[dow] ?? ''}`;
+    };
+
+    const syncHint = () => {
+      if (!hintEl) return;
+      if (editMode) {
+        hintEl.textContent = '编辑模式：点任意日期，写下当天的事。';
+        return;
+      }
+      if (notes.size === 0) {
+        hintEl.textContent = '今天也适合开始。';
+        return;
+      }
+      const prefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+      let hasInMonth = false;
+      for (const date of notes.keys()) {
+        if (date.startsWith(prefix)) {
+          hasInMonth = true;
+          break;
+        }
+      }
+      hintEl.textContent = hasInMonth
+        ? '带圆点的日子有记录，点一下翻面看看。'
+        : '这个月还没有记录。';
+    };
+
+    // ---- 月历渲染（仅正面，背面内容在翻面时填入） ----
     const render = () => {
-      if (!grid) return;
       const fragment = document.createDocumentFragment();
 
       for (const day of weekdays) {
@@ -125,18 +265,51 @@ import { SITE } from '../config';
       }
 
       for (let day = 1; day <= daysInMonth; day += 1) {
+        const key = dateKey(viewYear, viewMonth, day);
+        const hasNote = notes.has(key);
+        const isToday =
+          viewYear === today.year && viewMonth === today.month - 1 && day === today.day;
+
         const cell = document.createElement('div');
         cell.className = 'cal-day';
         cell.setAttribute('role', 'gridcell');
-        if (
-          viewYear === today.year &&
-          viewMonth === today.month - 1 &&
-          day === today.day
-        ) {
+        if (isToday) {
           cell.classList.add('is-today');
           cell.setAttribute('aria-current', 'date');
         }
-        cell.textContent = String(day);
+        if (hasNote) cell.classList.add('has-note');
+
+        // 有记录（可翻看）或处于编辑模式（可写）的日期才做成按钮
+        if (hasNote || editMode) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'cal-day-btn';
+          button.dataset.date = key;
+          const label = `${viewMonth + 1}月${day}日`;
+          let ariaLabel: string;
+          if (editMode) {
+            ariaLabel = hasNote ? `编辑 ${label} 的记录` : `为 ${label} 写一条记录`;
+          } else {
+            ariaLabel = `${label}，有记录，点击翻看`;
+          }
+          button.setAttribute('aria-label', ariaLabel);
+
+          const num = document.createElement('span');
+          num.className = 'cal-day-num';
+          num.textContent = String(day);
+          const dot = document.createElement('span');
+          dot.className = 'cal-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          button.append(num, dot);
+          cell.appendChild(button);
+        } else {
+          const num = document.createElement('span');
+          num.className = 'cal-day-btn is-static';
+          num.setAttribute('aria-hidden', 'true');
+          num.textContent = String(day);
+          cell.appendChild(num);
+        }
+
         fragment.appendChild(cell);
       }
 
@@ -150,7 +323,154 @@ import { SITE } from '../config';
         titleEl.appendChild(small);
       }
       if (yearEl) yearEl.textContent = String(viewYear);
+
+      card.classList.toggle('is-editing', editMode);
+      syncHint();
     };
+
+    // ---- 翻面 ----
+    const applyFace = (flipped: boolean) => {
+      card.classList.toggle('is-flipped', flipped);
+      if (flipped) {
+        front.setAttribute('inert', '');
+        front.setAttribute('aria-hidden', 'true');
+        back.removeAttribute('inert');
+        back.removeAttribute('aria-hidden');
+        card.setAttribute('aria-labelledby', 'cal-note-title');
+      } else {
+        back.setAttribute('inert', '');
+        back.setAttribute('aria-hidden', 'true');
+        front.removeAttribute('inert');
+        front.removeAttribute('aria-hidden');
+        card.setAttribute('aria-labelledby', 'cal-title');
+      }
+    };
+
+    const showNote = (key: string, trigger: HTMLElement | null) => {
+      const text = notes.get(key);
+      if (!text) return;
+      const { year, monthIndex, day } = parseKey(key);
+
+      if (noteTitle) {
+        noteTitle.textContent = `${monthIndex + 1}月${day}日`;
+        const small = document.createElement('small');
+        small.textContent = `${year} · ${weekdayLabel(key)}`;
+        noteTitle.appendChild(small);
+      }
+      if (noteBody) {
+        noteBody.textContent = text;
+        noteBody.scrollTop = 0;
+      }
+      if (noteMeta) noteMeta.textContent = key.replaceAll('-', '.');
+
+      lastTrigger = trigger;
+      lastTriggerDate = key;
+      applyFace(true);
+      syncHint();
+      backBtn?.focus({ preventScroll: true });
+    };
+
+    const backToCalendar = (restoreFocus = true) => {
+      if (!card.classList.contains('is-flipped')) return;
+      applyFace(false);
+      const target =
+        lastTrigger?.isConnected
+          ? lastTrigger
+          : grid.querySelector<HTMLButtonElement>(
+              `button.cal-day-btn[data-date="${lastTriggerDate}"]`,
+            );
+      lastTrigger = null;
+      if (restoreFocus && target) target.focus({ preventScroll: true });
+      syncHint();
+    };
+
+    // ---- 编辑模式：给某一天写 / 改 / 删记录 ----
+    const saveNote = async (key: string, rawValue: string) => {
+      const text = rawValue.trim();
+      if (text.length > NOTE_MAX_CHARS) {
+        const { toast } = await import('../scripts/edit/ui');
+        toast(`一条记录最多 ${NOTE_MAX_CHARS} 字`, 'error');
+        return;
+      }
+      if ((notes.get(key) ?? '') === text) return;
+
+      const next = new Map(notes);
+      if (text) next.set(key, text);
+      else next.delete(key);
+      const payload = serializeNotes(next);
+
+      const [{ enqueueSave }, { toast }] = await Promise.all([
+        import('../scripts/edit/api'),
+        import('../scripts/edit/ui'),
+      ]);
+      const res = await enqueueSave({
+        op: 'replaceJson',
+        path: 'src/data/calendar.json',
+        value: payload,
+      });
+      if (!res.ok) {
+        toast(`保存失败：${res.detail ?? res.error ?? '未知错误'}`, 'error');
+        return;
+      }
+
+      notes = next;
+      cachedNotes = notes;
+      const editData = (
+        window as typeof window & { __EDIT_DATA__?: Record<string, unknown> }
+      ).__EDIT_DATA__;
+      if (editData) editData['src/data/calendar.json'] = payload;
+
+      render();
+      if (res.mock) {
+        toast('开发模式：保存已记录到控制台（未真正写入）', 'info');
+      } else {
+        toast('已保存，Cloudflare 重新构建后约 1–2 分钟生效');
+      }
+    };
+
+    const openEditor = async (key: string, anchor: HTMLElement) => {
+      try {
+        const { openTextPopover } = await import('../scripts/edit/popover');
+        if (!document.documentElement.classList.contains('edit-mode')) return;
+        const { monthIndex, day } = parseKey(key);
+        openTextPopover({
+          anchor,
+          initial: notes.get(key) ?? '',
+          long: true,
+          placeholder: `写下 ${monthIndex + 1}月${day}日 发生的事…`,
+          onSave: async (value) => {
+            await saveNote(key, value);
+          },
+        });
+      } catch (error) {
+        console.error('[calendar] 无法打开编辑器', error);
+      }
+    };
+
+    // ---- 事件 ----
+    grid.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>('button.cal-day-btn[data-date]');
+      if (!button || !grid.contains(button)) return;
+      const key = button.dataset.date;
+      if (!key) return;
+
+      if (document.documentElement.classList.contains('edit-mode')) {
+        void openEditor(key, button);
+        return;
+      }
+      if (notes.has(key)) showNote(key, button);
+    });
+
+    backBtn?.addEventListener('click', () => backToCalendar(true));
+
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && card.classList.contains('is-flipped')) {
+        event.preventDefault();
+        backToCalendar(true);
+      }
+    });
 
     prev?.addEventListener('click', () => {
       viewMonth -= 1;
@@ -170,7 +490,20 @@ import { SITE } from '../config';
       render();
     });
 
+    const unwatchEdit = watchEditMode((on) => {
+      // html 的 class 会因主题转场、贴纸拖拽等频繁变化，只在编辑开关真的变了才重绘
+      if (on === editMode) return;
+      editMode = on;
+      if (on && card.classList.contains('is-flipped')) backToCalendar(false);
+      render();
+    });
+
+    applyFace(false);
     render();
+
+    cleanup = () => {
+      unwatchEdit();
+    };
   };
 
   init();

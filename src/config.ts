@@ -8,6 +8,7 @@ import musicData from './data/music.json';
 import photosData from './data/photos.json';
 import projectsData from './data/projects.json';
 import friendsData from './data/friends.json';
+import calendarData from './data/calendar.json';
 
 export type SocialIcon = 'github' | 'mail' | 'rss' | 'link';
 
@@ -68,6 +69,16 @@ export interface Profile {
   sparkSticker: string;
 }
 
+export interface CalendarNote {
+  /** YYYY-MM-DD */
+  date: string;
+  text: string;
+}
+
+export interface CalendarData {
+  notes: CalendarNote[];
+}
+
 export interface SiteConfig {
   title: string;
   wordmark: string;
@@ -84,6 +95,7 @@ export interface SiteConfig {
   photos: Photo[];
   projects: Project[];
   friends: Friend[];
+  calendar: CalendarData;
   music: {
     title: string;
     note: string;
@@ -96,7 +108,7 @@ export interface SiteConfig {
 
 type CoreSettings = Omit<
   SiteConfig,
-  'profile' | 'music' | 'photos' | 'projects' | 'friends'
+  'profile' | 'music' | 'photos' | 'projects' | 'friends' | 'calendar'
 >;
 
 export const SITE: SiteConfig = {
@@ -106,4 +118,5 @@ export const SITE: SiteConfig = {
   photos: photosData as unknown as Photo[],
   projects: projectsData as unknown as Project[],
   friends: friendsData as unknown as Friend[],
+  calendar: calendarData as unknown as CalendarData,
 };

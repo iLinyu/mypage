@@ -8,6 +8,7 @@ export const JSON_PATHS = [
   'src/data/photos.json',
   'src/data/projects.json',
   'src/data/friends.json',
+  'src/data/calendar.json',
 ] as const;
 
 /** updateJson 允许修改的顶层字段 */
@@ -89,6 +90,67 @@ export interface PostPayload {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// ---- 日历手记 ----
+export const CALENDAR_NOTE_MAX_CHARS = 2000;
+export const CALENDAR_MAX_NOTES = 1000;
+
+export interface CalendarNotePayload {
+  date: string;
+  text: string;
+}
+
+const isValidDateKey = (value: string): boolean => {
+  if (!DATE_RE.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+};
+
+/**
+ * 整文件替换时校验 calendar.json：{ notes: [{ date: 'YYYY-MM-DD', text }] }。
+ * 去掉空记录、按日期排序，返回可直接写入仓库的规范结构。
+ */
+export function validateCalendarPayload(
+  value: unknown,
+): { error: string } | { data: { notes: CalendarNotePayload[] } } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return { error: '日历记录格式错误' };
+  }
+  const rawNotes = (value as { notes?: unknown }).notes;
+  if (!Array.isArray(rawNotes)) return { error: '日历数据需要包含 notes 数组' };
+  if (rawNotes.length > CALENDAR_MAX_NOTES) {
+    return { error: `日历记录不能超过 ${CALENDAR_MAX_NOTES} 条` };
+  }
+
+  const byDate = new Map<string, string>();
+  for (const item of rawNotes) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      return { error: '日历记录条目格式错误' };
+    }
+    const date = (item as { date?: unknown }).date;
+    const text = (item as { text?: unknown }).text;
+    if (typeof date !== 'string' || !isValidDateKey(date)) {
+      return { error: '日期格式应为有效的 YYYY-MM-DD' };
+    }
+    if (typeof text !== 'string') return { error: `${date} 的内容必须是文字` };
+    if (byDate.has(date)) return { error: `${date} 出现了重复记录` };
+    const trimmed = text.trim();
+    if (trimmed.length > CALENDAR_NOTE_MAX_CHARS) {
+      return { error: `${date} 的记录超过 ${CALENDAR_NOTE_MAX_CHARS} 字` };
+    }
+    if (trimmed) byDate.set(date, trimmed);
+  }
+
+  const notes = [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, text]) => ({ date, text }));
+  return { data: { notes } };
+}
 
 /** 文章载荷校验：返回人话错误，合法则 null */
 export function validatePostPayload(data: unknown): { error: string } | { data: PostPayload } {

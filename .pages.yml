@@ -283,3 +283,22 @@ content:
       - name: description
         label: 一句介绍
         type: string
+
+  - name: calendar
+    label: 日历手记
+    type: file
+    path: src/data/calendar.json
+    fields:
+      - name: notes
+        label: 日历记录（日期 + 当天的事）
+        type: object
+        list: true
+        fields:
+          - name: date
+            label: 日期
+            type: date
+            options:
+              format: YYYY-MM-DD
+          - name: text
+            label: 当天的事
+            type: text

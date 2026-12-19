@@ -2,7 +2,7 @@
 
 一个白底、青柠、墨黑的个人技术空间：首页是 Bento 卡片组成的「个人主页」，文章页保持安静的阅读排版。Astro 静态生成、Markdown 写作、站内搜索、评论、相册与音乐播放器，并针对中国大陆访问做了取舍。
 
-- **首页 Bento**：个人介绍、特色照片（多图自动轮换）、本地时间、最新文章、项目、日历、统计、相册预览
+- **首页 Bento**：个人介绍、特色照片（多图自动轮换）、本地时间、最新文章、项目、可翻面的日历手记、统计、相册预览
 - **本地时间与天气**：时间卡与日历按访客浏览器时区显示；天气由 `/api/weather` 边缘函数按访客 IP（Cloudflare `request.cf`）定位并调用 Open-Meteo（免费无 Key）获取，取不到时自动隐藏，不依赖配置的「上海」
 - **文章体验**：代码高亮与复制、自动目录与滚动高亮、阅读时间、上下篇、标签、归档
 - **相册**：独立 `/photos/` 页，网格布局 + 原生灯箱预览
@@ -95,6 +95,7 @@ npx wrangler pages dev dist --ip 127.0.0.1 --port 8788
 | 项目 | 名称、描述、链接、封面、标签 | `src/data/projects.json` |
 | 友链 | 名称、链接、一句介绍 | `src/data/friends.json` |
 | 音乐 | 卡片说明、音频上传、封面、歌名 | `src/data/music.json` |
+| 日历手记 | 每天记录的一件事（日期 + 内容） | `src/data/calendar.json` |
 
 启用步骤（一次性）：
 
@@ -134,10 +135,11 @@ npx wrangler pages dev dist --ip 127.0.0.1 --port 8788
 4. **项目 `src/data/projects.json`**、**友链 `src/data/friends.json`**
 5. **音乐 `src/data/music.json`**
    - 音频放进 `public/music/`；示例音频可删除
-6. **`src/pages/about.astro`**：关于页正文与自我介绍
-7. **`src/content/posts/*.md`**：示例文章，可删除或替换
-8. **`public/og.png`**：当前是占位分享图，换成你的品牌图
-9. 部署平台如需要，设置 `NODE_VERSION=22`
+6. **日历手记 `src/data/calendar.json`**：`{ "notes": [{ "date": "YYYY-MM-DD", "text": "..." }] }`；推荐直接在编辑模式下点日历里的日期写，也可以在 Pages CMS「日历手记」或直接改 JSON
+7. **`src/pages/about.astro`**：关于页正文与自我介绍
+8. **`src/content/posts/*.md`**：示例文章，可删除或替换
+9. **`public/og.png`**：当前是占位分享图，换成你的品牌图
+10. 部署平台如需要，设置 `NODE_VERSION=22`
 
 ## 首页模块
 
@@ -148,7 +150,7 @@ npx wrangler pages dev dist --ip 127.0.0.1 --port 8788
 | 本地时间 | `profile.timezone` | 客户端时钟，自动跟随配置时区 |
 | 最新文章 | 内容集合 | 自动取最新 3 篇 |
 | 项目 | `projects[0]` | 点击进入 `/projects/` |
-| 日历 | 浏览器当前日期 | 可切换月份，今天用青柠色标记 |
+| 日历 | 浏览器当前日期 + `src/data/calendar.json` | 可切换月份；有手记的日期带小圆点，点一下翻面看内容，返回按钮翻回月历；编辑模式下点任意日期即可写 / 改 / 删当天的事 |
 | 音乐 | `src/data/music.json` | 自绘播放器，上一首/下一首/进度 |
 | 统计 | 文章数、照片数、`profile.since` | 运行天数自动计算 |
 | 相册预览 | `photos[1..4]` | 点击进入 `/photos/` |

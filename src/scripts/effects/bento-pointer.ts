@@ -221,7 +221,10 @@ export const initBentoPointer = (): void => {
   const abort = new AbortController();
   const { signal } = abort;
 
-  const list = Array.from(root.querySelectorAll<HTMLElement>(':scope > .bento-card'));
+  const list = Array.from(root.querySelectorAll<HTMLElement>(':scope > .bento-card')).filter(
+    // 日历卡内部有 3D 翻面，再叠一层指针倾斜会跟按钮交互打架，留给它自己
+    (card) => !card.classList.contains('calendar-card'),
+  );
   const fxList: CardFx[] = list.map((card) => ({
     card,
     stickers: Array.from(card.querySelectorAll<HTMLElement>('.sticker')),
