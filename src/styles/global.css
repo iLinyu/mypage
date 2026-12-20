@@ -35,6 +35,7 @@
   --bg-dot-ink: rgba(17, 17, 16, 0.16);
   --bg-dot-lime: rgba(197, 229, 72, 0.55);
   --curtain-dot: rgba(17, 17, 16, 0.07);
+  --curtain-ruled: rgba(17, 17, 16, 0.06);
 
   --btn-bg: #111110;
   --btn-ink: #f7f7f2;
@@ -91,6 +92,7 @@
   --bg-dot-ink: rgba(242, 242, 236, 0.14);
   --bg-dot-lime: rgba(216, 244, 95, 0.42);
   --curtain-dot: rgba(242, 242, 236, 0.06);
+  --curtain-ruled: rgba(242, 242, 236, 0.05);
 
   --btn-bg: #d8f45f;
   --btn-ink: #111110;
@@ -5215,13 +5217,43 @@ body:has(.cmdk[open]) {
 
 /* ==========================================================================
    切页章节扉页（BaseLayout.astro + page-curtain.ts）
-   一张纸色扉页从底部滑上来盖住旧页：章节名 + 大标题（青柠荧光笔划过）
-   + 路径与加载圆点 + 底部进度线；新页在幕后就绪后整层上滑退场。
-   状态由 data-state 驱动：idle（隐藏）/ enter（滑入+入场）/ hold（静止等待换页）
-   / out（上滑退场）。hold 态没有任何进行中的动画，换页搬运节点不会重播。
+   两档模式由 data-mode 驱动：
+   - full：主栏目之间切换的完整扉页。data-chapter 1–6 各有自己的色调、纸纹、
+     水印版式与滑入/滑出方向（见下方各章节块）。
+   - lite：同一栏目内部的轻量过渡。纸色 + 左侧青柠书脊、紧凑标题、更快节奏。
+   data-state：idle（隐藏）/ enter（滑入 + 入场）/ hold（静止等待换页）/ out（退场）。
+   hold 态没有任何进行中的动画，换页搬运节点不会重播。
    ========================================================================== */
 
 .page-curtain {
+  /* 主题令牌：章节变量与 lite 模式只覆盖这些变量 */
+  --c-bg: var(--bg);
+  --c-ink: var(--ink);
+  --c-muted: var(--muted);
+  --c-glow: var(--lime-soft);
+  --c-dot: var(--curtain-dot);
+  --c-pattern: radial-gradient(circle, var(--c-dot) 0 1.1px, transparent 1.4px);
+  --c-pattern-size: 30px 30px;
+  --c-accent: var(--lime-deep);
+  --c-chip-bg: var(--lime-wash);
+  --c-chip-border: var(--line-strong);
+  --c-chip-ink: var(--ink);
+  --c-wm: var(--ink);
+  --c-wm-fill: var(--c-wm);
+  --c-wm-stroke: 0px;
+  --c-wm-opacity: 0.05;
+  --c-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23d8f45f' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  --c-mark-ink: #111110;
+  /* 滑入 / 滑出方向：curtain-in 从 (in-x, in-y) 滑到 0，curtain-out 滑到 (out-x, out-y) */
+  --c-flow-in-x: 0%;
+  --c-flow-in-y: 100%;
+  --c-flow-out-x: 0%;
+  --c-flow-out-y: -100%;
+  --c-content-out-x: 0px;
+  --c-content-out-y: -44px;
+  --c-content-out-dur: 0.4s;
+  --c-enter-dur: 0.38s;
+  --c-exit-dur: 0.5s;
   --curtain-title-size: clamp(2rem, 4.4vw, 4rem);
 
   position: fixed;
@@ -5232,12 +5264,12 @@ body:has(.cmdk[open]) {
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  color: var(--ink);
-  background-color: var(--bg);
+  color: var(--c-ink);
+  background-color: var(--c-bg);
   background-image:
-    radial-gradient(820px 480px at 88% -10%, var(--lime-soft), transparent 70%),
-    radial-gradient(circle, var(--curtain-dot) 0 1.1px, transparent 1.4px);
-  background-size: auto, 30px 30px;
+    radial-gradient(820px 480px at 88% -10%, var(--c-glow), transparent 70%),
+    var(--c-pattern);
+  background-size: auto, var(--c-pattern-size);
   will-change: transform;
 }
 
@@ -5257,28 +5289,28 @@ body:has(.cmdk[open]) {
 }
 
 .page-curtain[data-state='enter'] {
-  animation: curtain-in 0.38s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation: curtain-in var(--c-enter-dur) cubic-bezier(0.76, 0, 0.24, 1) both;
 }
 
 .page-curtain[data-state='out'] {
-  animation: curtain-out 0.5s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation: curtain-out var(--c-exit-dur) cubic-bezier(0.76, 0, 0.24, 1) both;
 }
 
 @keyframes curtain-in {
   from {
-    transform: translateY(100%);
+    transform: translate3d(var(--c-flow-in-x), var(--c-flow-in-y), 0);
   }
   to {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes curtain-out {
   from {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateY(-100%);
+    transform: translate3d(var(--c-flow-out-x), var(--c-flow-out-y), 0);
   }
 }
 
@@ -5313,7 +5345,7 @@ body:has(.cmdk[open]) {
   height: 7px;
   margin-bottom: 0.12rem;
   border-radius: 50%;
-  background: var(--lime-deep);
+  background: var(--c-accent);
 }
 
 .page-curtain-chapter {
@@ -5321,7 +5353,7 @@ body:has(.cmdk[open]) {
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.16em;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .page-curtain-chapter:empty {
@@ -5340,8 +5372,9 @@ body:has(.cmdk[open]) {
   font-weight: 700;
   letter-spacing: -0.06em;
   line-height: 1;
-  color: var(--ink);
-  opacity: 0.05;
+  color: var(--c-wm-fill);
+  -webkit-text-stroke: var(--c-wm-stroke) var(--c-wm);
+  opacity: var(--c-wm-opacity);
   pointer-events: none;
   user-select: none;
 }
@@ -5362,11 +5395,17 @@ body:has(.cmdk[open]) {
 
 .page-curtain-kicker {
   margin: 0;
+  color: var(--c-muted);
+}
+
+.page-curtain-kicker::before {
+  background: var(--c-accent);
 }
 
 .page-curtain-title {
   margin: clamp(0.7rem, 1.6vw, 1.1rem) 0 clamp(0.9rem, 2vw, 1.4rem);
   max-width: min(100%, 15em);
+  color: var(--c-ink);
   font-family: var(--font-display);
   font-size: var(--curtain-title-size);
   font-weight: 650;
@@ -5376,19 +5415,73 @@ body:has(.cmdk[open]) {
 }
 
 /* 荧光笔：与首页 .hl 同一笔刷 SVG；文字固定墨色，深色主题下像被荧光笔
-   从左边一路「写」出来，浅色主题下笔触在墨字身后滑入 */
+   从左边一路「写」出来，浅色主题下笔触在墨字身后滑入。
+   笔触颜色与文字色由各章节的 --c-mark / --c-mark-ink 决定 */
 .page-curtain-mark {
   display: inline;
   margin-inline: -0.16em;
   padding: 0.05em 0.16em;
   border-radius: 6px;
-  color: #111110;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23d8f45f' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  color: var(--c-mark-ink);
+  background-image: var(--c-mark);
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-position: 0 0;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* ---- 内容预告：从目标页文档里读出的日期 / 标签 / 缩略图 / 数量等 ---- */
+
+.page-curtain-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0 0 clamp(0.75rem, 1.8vw, 1.15rem);
+}
+
+.page-curtain-preview[hidden] {
+  display: none;
+}
+
+.curtain-pv-text {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  color: var(--c-muted);
+}
+
+.curtain-pv-chip {
+  padding: 0.14rem 0.6rem;
+  border: 1px solid var(--c-chip-border);
+  border-radius: var(--radius-pill);
+  background: var(--c-chip-bg);
+  color: var(--c-chip-ink);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.curtain-pv-thumb {
+  width: 58px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--c-chip-border);
+  border-radius: 8px;
+  background: var(--card-soft);
+}
+
+.curtain-pv-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--c-chip-border);
+  border-radius: 50%;
+  background: var(--c-chip-bg);
 }
 
 .page-curtain-meta {
@@ -5399,7 +5492,7 @@ body:has(.cmdk[open]) {
   font-family: var(--font-mono);
   font-size: 0.76rem;
   letter-spacing: 0.06em;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .page-curtain-path {
@@ -5419,7 +5512,7 @@ body:has(.cmdk[open]) {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--lime-deep);
+  background: var(--c-accent);
   opacity: 0.25;
 }
 
@@ -5432,7 +5525,7 @@ body:has(.cmdk[open]) {
   bottom: 0;
   z-index: 2;
   height: 3px;
-  background: var(--lime-deep);
+  background: var(--c-accent);
   transform: scaleX(1);
   transform-origin: left center;
 }
@@ -5530,21 +5623,233 @@ body:has(.cmdk[open]) {
   }
 }
 
-/* ---- 退场：整层上滑，内容先一步上浮淡去，留一点纵深 ---- */
+/* ---- 退场：整层沿流向滑出，内容先一步顺着流向漂走并淡去，留一点纵深 ---- */
 
 .page-curtain[data-state='out'] .page-curtain-inner {
-  animation: curtain-content-out 0.4s cubic-bezier(0.5, 0, 0.75, 0.5) both;
+  animation: curtain-content-out var(--c-content-out-dur) cubic-bezier(0.5, 0, 0.75, 0.5) both;
 }
 
 @keyframes curtain-content-out {
   from {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(0, 0);
   }
   to {
     opacity: 0;
-    transform: translateY(-44px);
+    transform: translate(var(--c-content-out-x), var(--c-content-out-y));
   }
+}
+
+/* ==========================================================================
+   章节变体（只有完整扉页 data-mode='full' 按栏目换装；lite 始终是默认纸色）
+   ========================================================================== */
+
+/* 02 文章 · 墨色反白纸卡：黑纸白字、青柠笔刷；自右向左滑过，像翻过一页书 */
+.page-curtain[data-mode='full'][data-chapter='2'] {
+  --c-bg: #141412;
+  --c-ink: #f4f4ee;
+  --c-muted: rgba(244, 244, 238, 0.64);
+  --c-dot: rgba(244, 244, 238, 0.07);
+  --c-glow: rgba(216, 244, 95, 0.12);
+  --c-accent: var(--lime);
+  --c-chip-bg: rgba(216, 244, 95, 0.1);
+  --c-chip-border: rgba(244, 244, 238, 0.22);
+  --c-chip-ink: #f4f4ee;
+  --c-wm: #f4f4ee;
+  --c-wm-opacity: 0.07;
+  --c-flow-in-x: 100%;
+  --c-flow-in-y: 0%;
+  --c-flow-out-x: -100%;
+  --c-flow-out-y: 0%;
+  --c-content-out-x: -40px;
+  --c-content-out-y: 0px;
+}
+
+[data-theme='dark'] .page-curtain[data-mode='full'][data-chapter='2'] {
+  --c-bg: #1c1c17;
+  --c-glow: rgba(216, 244, 95, 0.1);
+}
+
+/* 03 相册 · 雾蓝纸面：冷色摄影棚底、整体右对齐、水印换到左下；自上而下滑过 */
+.page-curtain[data-mode='full'][data-chapter='3'] {
+  --c-bg: #e6eef0;
+  --c-dot: rgba(22, 58, 68, 0.1);
+  --c-glow: rgba(216, 244, 95, 0.26);
+  --c-wm: #163a44;
+  --c-wm-opacity: 0.07;
+  --c-flow-in-x: 0%;
+  --c-flow-in-y: -100%;
+  --c-flow-out-x: 0%;
+  --c-flow-out-y: 100%;
+  --c-content-out-x: 0px;
+  --c-content-out-y: 44px;
+}
+
+[data-theme='dark'] .page-curtain[data-mode='full'][data-chapter='3'] {
+  --c-bg: #10181a;
+  --c-dot: rgba(214, 238, 242, 0.07);
+  --c-glow: rgba(216, 244, 95, 0.12);
+  --c-wm: #cfe6ea;
+  --c-wm-opacity: 0.09;
+}
+
+.page-curtain[data-mode='full'][data-chapter='3'] .page-curtain-inner {
+  text-align: right;
+}
+
+.page-curtain[data-mode='full'][data-chapter='3'] .page-curtain-title {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.page-curtain[data-mode='full'][data-chapter='3'] .page-curtain-preview,
+.page-curtain[data-mode='full'][data-chapter='3'] .page-curtain-meta {
+  justify-content: flex-end;
+}
+
+.page-curtain[data-mode='full'][data-chapter='3'] .page-curtain-watermark {
+  right: auto;
+  left: 0.02em;
+}
+
+/* 04 项目 · 青柠满版：通屏青柠、墨色笔触 + 纸白字；自左向右滑过 */
+.page-curtain[data-mode='full'][data-chapter='4'] {
+  --c-bg: var(--lime);
+  --c-ink: #111110;
+  --c-muted: rgba(17, 17, 16, 0.66);
+  --c-dot: rgba(17, 17, 16, 0.11);
+  --c-glow: rgba(255, 255, 255, 0.4);
+  --c-accent: #111110;
+  --c-chip-bg: rgba(17, 17, 16, 0.08);
+  --c-chip-border: rgba(17, 17, 16, 0.26);
+  --c-chip-ink: #111110;
+  --c-wm: #111110;
+  --c-wm-opacity: 0.1;
+  --c-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23141412' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  --c-mark-ink: #f7f7f2;
+  --c-flow-in-x: -100%;
+  --c-flow-in-y: 0%;
+  --c-flow-out-x: 100%;
+  --c-flow-out-y: 0%;
+  --c-content-out-x: 40px;
+  --c-content-out-y: 0px;
+}
+
+/* 05 友链 · 横线笔记纸：横格纸纹、整体居中、空心描边水印 */
+.page-curtain[data-mode='full'][data-chapter='5'] {
+  --c-pattern: repeating-linear-gradient(180deg, transparent 0 31px, var(--curtain-ruled) 31px 32px);
+  --c-pattern-size: 100% 32px;
+  --c-wm-fill: transparent;
+  --c-wm-stroke: 1.5px;
+  --c-wm-opacity: 0.22;
+}
+
+.page-curtain[data-mode='full'][data-chapter='5'] .page-curtain-inner {
+  text-align: center;
+}
+
+.page-curtain[data-mode='full'][data-chapter='5'] .page-curtain-title {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.page-curtain[data-mode='full'][data-chapter='5'] .page-curtain-preview,
+.page-curtain[data-mode='full'][data-chapter='5'] .page-curtain-meta {
+  justify-content: center;
+}
+
+/* 06 关于 · 墨色荧光笔：墨笔刷 + 纸白字，深色主题反转为纸白笔刷 + 墨字；
+   水印换成一整块青柠色大号数字；自右向左滑过 */
+.page-curtain[data-mode='full'][data-chapter='6'] {
+  --c-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23141412' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  --c-mark-ink: #f7f7f2;
+  --c-wm: var(--lime-deep);
+  --c-wm-opacity: 0.42;
+  --c-flow-in-x: 100%;
+  --c-flow-in-y: 0%;
+  --c-flow-out-x: -100%;
+  --c-flow-out-y: 0%;
+  --c-content-out-x: -40px;
+  --c-content-out-y: 0px;
+}
+
+[data-theme='dark'] .page-curtain[data-mode='full'][data-chapter='6'] {
+  --c-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23f4f4ee' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  --c-mark-ink: #111110;
+}
+
+/* ==========================================================================
+   轻量过渡（data-mode='lite'）：同一个栏目内部跳转
+   统一的纸色 + 左侧青柠书脊、紧凑标题，不显示水印 / 路径 / 巨型版式；
+   自右向左快速滑过，整体节奏约为完整扉页的一半。
+   ========================================================================== */
+
+.page-curtain[data-mode='lite'] {
+  --curtain-title-size: clamp(1.65rem, 3.2vw, 2.9rem);
+  --c-enter-dur: 0.22s;
+  --c-exit-dur: 0.28s;
+  --c-content-out-dur: 0.22s;
+  --c-flow-in-x: 100%;
+  --c-flow-in-y: 0%;
+  --c-flow-out-x: -100%;
+  --c-flow-out-y: 0%;
+  --c-content-out-x: -40px;
+  --c-content-out-y: 0px;
+}
+
+/* 左侧书脊：像笔记本的装订边 */
+.page-curtain[data-mode='lite']::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 5px;
+  background: var(--lime-deep);
+}
+
+.page-curtain[data-mode='lite'] .page-curtain-watermark,
+.page-curtain[data-mode='lite'] .page-curtain-meta {
+  display: none;
+}
+
+.page-curtain[data-mode='lite'] .page-curtain-inner {
+  padding-top: 2rem;
+}
+
+.page-curtain[data-mode='lite'] .page-curtain-title {
+  margin: 0.45rem 0 0.65rem;
+  max-width: min(100%, 22em);
+}
+
+.page-curtain[data-mode='lite'] .page-curtain-preview {
+  margin-bottom: 0;
+}
+
+/* 轻量版的入场节奏：整体提前、缩短 */
+.page-curtain[data-mode='lite'][data-state='enter'] .page-curtain-top {
+  animation-duration: 0.24s;
+  animation-delay: 0.04s;
+}
+
+.page-curtain[data-mode='lite'][data-state='enter'] .page-curtain-kicker {
+  animation-duration: 0.24s;
+  animation-delay: 0.05s;
+}
+
+.page-curtain[data-mode='lite'][data-state='enter'] .page-curtain-title {
+  animation-duration: 0.26s;
+  animation-delay: 0.07s;
+}
+
+.page-curtain[data-mode='lite'][data-state='enter'] .page-curtain-mark {
+  animation-duration: 0.26s;
+  animation-delay: 0.1s;
+}
+
+.page-curtain[data-mode='lite'][data-state='enter'] .page-curtain-progress {
+  animation-duration: 0.32s;
 }
 
 @media (prefers-reduced-motion: reduce) {
