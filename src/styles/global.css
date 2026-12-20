@@ -240,6 +240,12 @@ html.theme-vt *::after {
   transition: none !important;
 }
 
+/* 主题切换时不要把带名字的元素（transition:name 的照片、标题等）单独拎到顶层：
+   脱离祖先的 overflow: hidden 裁剪后，带 Ken Burns scale 的图片会越出卡片。统一并入 root 快照，跟着墨滴一起揭示。 */
+html.theme-vt * {
+  view-transition-name: none !important;
+}
+
 /* ---- 滚动入场（scroll-reveal.ts）----
    默认可见；只有脚本给视口下方的 .rise 加上 .reveal-pending 才暂时隐藏。
    首屏元素在硬加载时用 .is-entering 播一次错峰动画，SPA 换页不再重复。 */
