@@ -212,27 +212,22 @@ html {
 
 /* 同文档转场（主题墨滴、灯箱飞入）：临时压掉全站的 root 上浮/淡出，
    旧页静止垫底，新页叠在上面；类名由 view-transition.ts 在结束时移除。
-   curtain-vt 是切页扉页（page-curtain.ts）用的同一手法：扉页盖在上面时
-   干净地换掉底下的页面，退场时直接露出已经就绪的新页。 */
+   跨页切换（ClientRouter）的 View Transition 由 page-curtain.ts 直接跳过。 */
 html.theme-vt::view-transition-old(root),
 html.theme-vt::view-transition-new(root),
 html.lightbox-vt::view-transition-old(root),
-html.lightbox-vt::view-transition-new(root),
-html.curtain-vt::view-transition-old(root),
-html.curtain-vt::view-transition-new(root) {
+html.lightbox-vt::view-transition-new(root) {
   animation: none !important;
   mix-blend-mode: normal;
 }
 
 html.theme-vt::view-transition-new(root),
-html.lightbox-vt::view-transition-new(root),
-html.curtain-vt::view-transition-new(root) {
+html.lightbox-vt::view-transition-new(root) {
   z-index: 1;
 }
 
 html.theme-vt::view-transition-old(root),
-html.lightbox-vt::view-transition-old(root),
-html.curtain-vt::view-transition-old(root) {
+html.lightbox-vt::view-transition-old(root) {
   z-index: 0;
 }
 

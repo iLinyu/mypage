@@ -6,7 +6,10 @@
 // 让「盖幕 + 拉取新页」并行；新页就绪且停满 MIN_HOLD 后才放行 DOM 替换，
 // astro:before-swap 时切到静态的 hold 态（没有进行中的动画，换页搬运节点不会重播），
 // astro:page-load（新页脚本已执行）后再开始退场。
-// 前进/后退（traverse）、减少动效、非站内页面不播，保持原本的快速切换。
+// 跨页切换一律跳过浏览器的 View Transition：照片、文章标题这些 transition:name
+// 共享元素原本会在浏览器顶层的转场层里形变，越过扉页提前露出来；跳过之后
+// 页面切换只剩扉页这一种动效（前进/后退则直接即时换页）。
+// 前进/后退（traverse）、减少动效、非站内页面不播扉页。
 //
 // 元素由 BaseLayout.astro 渲染，带 transition:persist 跨 SPA 换页存活；
 // 本模块只执行一次，监听都挂在 document 上。
@@ -29,7 +32,7 @@ interface PrepEvent extends Event {
 }
 
 interface SwapEvent extends Event {
-  swap: () => void;
+  viewTransition?: ViewTransition;
 }
 
 interface CurtainInfo {
@@ -156,7 +159,6 @@ const setIdle = (): void => {
   if (curtain && state !== 'idle') curtain.dataset.state = 'idle';
   state = 'idle';
   awaitingReveal = false;
-  document.documentElement.classList.remove('curtain-vt');
 };
 
 const finish = (): void => {
@@ -207,7 +209,6 @@ const onBeforePreparation = (raw: Event): void => {
   const info = resolveInfo(event.to, event.sourceElement);
   clearTimers();
   awaitingReveal = false;
-  document.documentElement.classList.remove('curtain-vt');
   fillCurtain(curtain, info);
 
   // 先回到 idle 再强制一次重排，让滑入 / 荧光笔 / 进度线动画每次都从头播
@@ -256,22 +257,31 @@ const onBeforePreparation = (raw: Event): void => {
 };
 
 const onBeforeSwap = (raw: Event): void => {
-  if (state !== 'enter' || !awaitingReveal) return;
   const event = raw as SwapEvent;
-  const curtain = getCurtain();
 
+  // 跨页切换一律跳过浏览器 View Transition：带 transition:name 的共享元素
+  // （照片、文章标题）会在顶层的转场层里做形变，越过扉页提前露出来。
+  // skipTransition 只跳过动画，不影响 DOM 替换、脚本执行和滚动恢复。
+  const vt = event.viewTransition;
+  if (vt) {
+    try {
+      // skipTransition 会让 ready / finished 以 AbortError 拒绝，而 Astro 只挂了
+      // finished.finally(...) 没接拒绝，会在控制台冒未处理错误；
+      // 先接住 ready，再给 finished 套一层吞掉拒绝的版本，之后才跳过
+      vt.ready.catch(() => {});
+      const quiet = vt.finished.catch(() => {});
+      Object.defineProperty(vt, 'finished', { value: quiet, configurable: true });
+      vt.skipTransition();
+    } catch {
+      /* 已经结束的转场忽略 */
+    }
+  }
+
+  if (state !== 'enter' || !awaitingReveal) return;
   // 进入静态 hold 态：去掉进行中的入场动画，之后即便换页搬运节点也不会重播
   state = 'hold';
+  const curtain = getCurtain();
   if (curtain) curtain.dataset.state = 'hold';
-
-  const originalSwap = event.swap;
-  event.swap = () => {
-    originalSwap();
-    // swap() 会清空 <html> 上的属性（含类名），所以在替换完成后再加；
-    // 新页 root 的快照在此之后才拍，'curtain-vt' 能压掉默认的淡入上浮，
-    // 扉页退开时新页直接就是最终状态
-    document.documentElement.classList.add('curtain-vt');
-  };
 };
 
 const onPageLoad = (): void => {
