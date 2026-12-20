@@ -1,11 +1,10 @@
 // 切页「章节扉页」过渡：点击站内链接后，一张扉页滑进来盖住旧页，上面印着目标
 // 页面的章节名与标题（荧光笔划过），停留片刻后整层滑出，露出已经在幕后就绪的新页。
 //
-// 两档模式（data-mode）：
-//   full —— 主栏目之间切换：完整扉页。六个栏目各有自己的色调 / 纸纹 / 水印版式与
-//           滑入滑出方向（由 data-chapter 驱动，样式见 global.css）。
-//   lite —— 同一栏目内部跳转（文章列表→文章、上一篇/下一篇、标签→文章…）：
-//           纸色 + 左侧青柠书脊的紧凑版，节奏更快，不打断阅读。
+// 只在跨栏目切换时播放（主栏目之间切换）。六个栏目各有自己的色调 / 纸纹 /
+// 水印版式与滑入滑出方向（由 data-chapter 驱动，样式见 global.css）。
+// 同一栏目内部跳转（文章列表→文章、上一篇/下一篇、标签→文章…）不播任何过渡，
+// 直接即时换页。
 //
 // 内容预告：新页文档解析完成后，从 newDocument 里读出目标页的真实信息
 // （文章日期 / 阅读时长 / 标签、归档总数与最新日期、标签数量、相册缩略图 / 张数 /
@@ -26,16 +25,13 @@
 import { dominantColor } from './dominant-color';
 import { prefersReducedMotion } from './motion';
 
-const FULL_MIN_HOLD_MS = 760; // 完整扉页：从点击到开始退场的最短时间（含滑入与荧光笔动画）
-const LITE_MIN_HOLD_MS = 320; // 轻量过渡：更短的保底停留
-const FULL_EXIT_MS = 540; // 与 CSS 的 full 退场 0.5s 对齐，留一点余量
-const LITE_EXIT_MS = 330; // 与 CSS 的 lite 退场 0.28s 对齐
+const MIN_HOLD_MS = 760; // 从点击到开始退场的最短时间（含滑入与荧光笔动画）
+const EXIT_MS = 540; // 与 CSS 的退场 0.5s 对齐，留一点余量
 const REVEAL_WATCHDOG_MS = 4000; // loader 放行后迟迟等不到 swap 的兜底
 const REVEAL_GRACE_MS = 90; // swap 后最多再等这么久就退场：文章页的统计 / 评论等外部脚本会拖住 page-load
 const CHAPTER_TOTAL = 6; // 与 SITE.nav 的六个主栏目一一对应
 
 type CurtainState = 'idle' | 'enter' | 'hold' | 'out';
-type CurtainMode = 'full' | 'lite';
 
 interface PrepEvent extends Event {
   from: URL;
@@ -73,7 +69,6 @@ let session = 0;
 let awaitingReveal = false;
 let revealWatchdog = 0;
 let settleTimer = 0;
-let exitMs = FULL_EXIT_MS;
 
 // 站点栏目表：顺序对应 SITE.nav（首页 / 文章 / 相册 / 项目 / 友链 / 关于），
 // kicker 沿用各页页头里已有的英文栏目名。
@@ -266,16 +261,14 @@ const renderPreview = (curtain: HTMLElement, items: PreviewItem[], my: number): 
 };
 
 /** 预告跟着扉页入场的节奏浮现；新页到得晚就直接尽快淡入 */
-const playPreviewIn = (box: HTMLElement, mode: CurtainMode, startedAt: number): void => {
-  const delayBase = mode === 'lite' ? 150 : 420;
-  const duration = mode === 'lite' ? 220 : 360;
-  const delay = Math.max(0, delayBase - (performance.now() - startedAt));
+const playPreviewIn = (box: HTMLElement, startedAt: number): void => {
+  const delay = Math.max(0, 420 - (performance.now() - startedAt));
   box.animate(
     [
       { opacity: 0, transform: 'translateY(10px)' },
       { opacity: 1, transform: 'translateY(0)' },
     ],
-    { duration, delay, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'backwards' },
+    { duration: 360, delay, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'backwards' },
   );
 };
 
@@ -283,7 +276,7 @@ const playPreviewIn = (box: HTMLElement, mode: CurtainMode, startedAt: number): 
 // 扉页内容与状态机
 // ---------------------------------------------------------------------------
 
-const fillCurtain = (curtain: HTMLElement, info: CurtainInfo, mode: CurtainMode): void => {
+const fillCurtain = (curtain: HTMLElement, info: CurtainInfo): void => {
   const setText = (selector: string, text: string) => {
     const el = curtain.querySelector<HTMLElement>(selector);
     if (el) el.textContent = text;
@@ -295,7 +288,6 @@ const fillCurtain = (curtain: HTMLElement, info: CurtainInfo, mode: CurtainMode)
   setText('[data-curtain-path]', info.path);
   setText('[data-curtain-chapter]', info.chapter ? `CH. ${pad(info.chapter)} / ${pad(CHAPTER_TOTAL)}` : '');
   setText('[data-curtain-watermark]', info.chapter ? pad(info.chapter) : '');
-  curtain.dataset.mode = mode;
   curtain.dataset.chapter = info.chapter ? String(info.chapter) : '0';
   curtain.dataset.size = info.size;
 
@@ -342,7 +334,7 @@ const exitCurtain = (): void => {
   settleTimer = window.setTimeout(() => {
     settleTimer = 0;
     setIdle();
-  }, exitMs);
+  }, EXIT_MS);
 };
 
 /** 进行中的过渡被打断（前进/后退接管、导航取消等）：让扉页滑走并复位 */
@@ -366,22 +358,25 @@ const onBeforePreparation = (raw: Event): void => {
     return;
   }
 
+  const toPath = event.to.pathname || '/';
+  const fromChapter = chapterOf(event.from?.pathname ?? '');
+  const toChapter = chapterOf(toPath);
+
+  // 同一个主栏目内部跳转（文章列表→文章、上一篇/下一篇、标签→文章…）不播扉页，
+  // 直接即时换页；只有跨栏目切换才盖扉页
+  if (fromChapter !== null && fromChapter === toChapter) {
+    cancelActive();
+    return;
+  }
+
   const curtain = getCurtain();
   if (!curtain) return;
 
   const my = ++session;
-  const toPath = event.to.pathname || '/';
-  const fromChapter = chapterOf(event.from?.pathname ?? '');
-  const toChapter = chapterOf(toPath);
-  // 同一个主栏目内部跳转走轻量版，主栏目之间切换才用完整扉页
-  const mode: CurtainMode = fromChapter !== null && fromChapter === toChapter ? 'lite' : 'full';
-  const minHold = mode === 'lite' ? LITE_MIN_HOLD_MS : FULL_MIN_HOLD_MS;
-  exitMs = mode === 'lite' ? LITE_EXIT_MS : FULL_EXIT_MS;
-
   const info = resolveInfo(event.to, event.sourceElement);
   clearTimers();
   awaitingReveal = false;
-  fillCurtain(curtain, info, mode);
+  fillCurtain(curtain, info);
 
   // 先回到 idle 再强制一次重排，让滑入 / 荧光笔 / 进度线动画每次都从头播
   curtain.dataset.state = 'idle';
@@ -409,14 +404,14 @@ const onBeforePreparation = (raw: Event): void => {
       return;
     }
 
-    // 新页文档已经解析好：填内容预告，按当前模式跟着入场节奏浮现
+    // 新页文档已经解析好：填内容预告，跟着入场节奏浮现
     const items = extractPreview(event.newDocument, toPath);
     if (items.length > 0) {
       const box = renderPreview(curtain, items, my);
-      if (box) playPreviewIn(box, mode, startedAt);
+      if (box) playPreviewIn(box, startedAt);
     }
 
-    const remaining = minHold - (performance.now() - startedAt);
+    const remaining = MIN_HOLD_MS - (performance.now() - startedAt);
     if (remaining > 0) {
       await new Promise<void>((resolve) => window.setTimeout(resolve, remaining));
     }
