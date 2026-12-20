@@ -31,6 +31,11 @@
   --lime-soft: rgba(216, 244, 95, 0.3);
   --lime-wash: rgba(216, 244, 95, 0.12);
 
+  /* 背景流动点阵（bg-dots.ts）的点色与波峰青柠；--curtain-dot 是扉页上的静态点阵纹 */
+  --bg-dot-ink: rgba(17, 17, 16, 0.16);
+  --bg-dot-lime: rgba(197, 229, 72, 0.55);
+  --curtain-dot: rgba(17, 17, 16, 0.07);
+
   --btn-bg: #111110;
   --btn-ink: #f7f7f2;
 
@@ -82,6 +87,10 @@
   --lime-deep: #e5ff7d;
   --lime-soft: rgba(216, 244, 95, 0.2);
   --lime-wash: rgba(216, 244, 95, 0.08);
+
+  --bg-dot-ink: rgba(242, 242, 236, 0.14);
+  --bg-dot-lime: rgba(216, 244, 95, 0.42);
+  --curtain-dot: rgba(242, 242, 236, 0.06);
 
   --btn-bg: #d8f45f;
   --btn-ink: #111110;
@@ -202,22 +211,28 @@ html {
 }
 
 /* 同文档转场（主题墨滴、灯箱飞入）：临时压掉全站的 root 上浮/淡出，
-   旧页静止垫底，新页叠在上面；类名由 view-transition.ts 在结束时移除。 */
+   旧页静止垫底，新页叠在上面；类名由 view-transition.ts 在结束时移除。
+   curtain-vt 是切页扉页（page-curtain.ts）用的同一手法：扉页盖在上面时
+   干净地换掉底下的页面，退场时直接露出已经就绪的新页。 */
 html.theme-vt::view-transition-old(root),
 html.theme-vt::view-transition-new(root),
 html.lightbox-vt::view-transition-old(root),
-html.lightbox-vt::view-transition-new(root) {
+html.lightbox-vt::view-transition-new(root),
+html.curtain-vt::view-transition-old(root),
+html.curtain-vt::view-transition-new(root) {
   animation: none !important;
   mix-blend-mode: normal;
 }
 
 html.theme-vt::view-transition-new(root),
-html.lightbox-vt::view-transition-new(root) {
+html.lightbox-vt::view-transition-new(root),
+html.curtain-vt::view-transition-new(root) {
   z-index: 1;
 }
 
 html.theme-vt::view-transition-old(root),
-html.lightbox-vt::view-transition-old(root) {
+html.lightbox-vt::view-transition-old(root),
+html.curtain-vt::view-transition-old(root) {
   z-index: 0;
 }
 
@@ -288,12 +303,13 @@ body {
 
 /* 背景插画：预模糊 + 降饱和的 WebP 固定铺底（body::before），
    上面压一层纸色蒙层和原有的青柠光（body::after），
-   让画面退成柔和的蓝绿底色，不跟卡片和文字抢戏。 */
+   让画面退成柔和的蓝绿底色，不跟卡片和文字抢戏。
+   三层负层级：插画 -3 → 纸色蒙层 -2 → 流动点阵 -1（.bg-dots）→ 页面内容。 */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   pointer-events: none;
   background: #dfe8cf url("/images/bg-adventure.webp") center 42% / cover no-repeat;
 }
@@ -302,7 +318,7 @@ body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background:
     radial-gradient(760px 420px at 84% -8%, rgba(216, 244, 95, 0.2), transparent 68%),
@@ -338,6 +354,36 @@ body::after {
         rgba(12, 12, 10, 0.88) 46%,
         rgba(12, 12, 10, 0.94) 100%
       );
+  }
+}
+
+/* 背景流动点阵（bg-dots.ts）：固定铺在纸色蒙层之上、内容之下；首屏淡入一次 */
+.bg-dots {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: bg-dots-in 1.2s ease-out both;
+}
+
+.bg-dots-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes bg-dots-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-dots {
+    animation: none;
   }
 }
 
@@ -5169,5 +5215,345 @@ body:has(.cmdk[open]) {
 @media (prefers-reduced-motion: reduce) {
   .cmdk[open] {
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   切页章节扉页（BaseLayout.astro + page-curtain.ts）
+   一张纸色扉页从底部滑上来盖住旧页：章节名 + 大标题（青柠荧光笔划过）
+   + 路径与加载圆点 + 底部进度线；新页在幕后就绪后整层上滑退场。
+   状态由 data-state 驱动：idle（隐藏）/ enter（滑入+入场）/ hold（静止等待换页）
+   / out（上滑退场）。hold 态没有任何进行中的动画，换页搬运节点不会重播。
+   ========================================================================== */
+
+.page-curtain {
+  --curtain-title-size: clamp(2rem, 4.4vw, 4rem);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(820px 480px at 88% -10%, var(--lime-soft), transparent 70%),
+    radial-gradient(circle, var(--curtain-dot) 0 1.1px, transparent 1.4px);
+  background-size: auto, 30px 30px;
+  will-change: transform;
+}
+
+.page-curtain[data-size='medium'] {
+  --curtain-title-size: clamp(2.5rem, 5.8vw, 5.2rem);
+}
+
+.page-curtain[data-size='short'] {
+  --curtain-title-size: clamp(3.2rem, 8vw, 7.4rem);
+}
+
+.page-curtain[data-state='enter'],
+.page-curtain[data-state='hold'],
+.page-curtain[data-state='out'] {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.page-curtain[data-state='enter'] {
+  animation: curtain-in 0.38s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+.page-curtain[data-state='out'] {
+  animation: curtain-out 0.5s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes curtain-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes curtain-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* ---- 页眉：站点字标 + 章节序号 ---- */
+
+.page-curtain-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.1rem, 2.6vw, 1.9rem) clamp(1.25rem, 3.4vw, 2.6rem);
+}
+
+.page-curtain-brand {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.page-curtain-brand-dot {
+  width: 7px;
+  height: 7px;
+  margin-bottom: 0.12rem;
+  border-radius: 50%;
+  background: var(--lime-deep);
+}
+
+.page-curtain-chapter {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.page-curtain-chapter:empty {
+  display: none;
+}
+
+/* ---- 右下角的大号章节水印 ---- */
+
+.page-curtain-watermark {
+  position: absolute;
+  right: 0.02em;
+  bottom: -0.2em;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: min(46vw, 62vh);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  color: var(--ink);
+  opacity: 0.05;
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-curtain-watermark:empty {
+  display: none;
+}
+
+/* ---- 中央内容 ---- */
+
+.page-curtain-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-inline: clamp(1.4rem, 9vw, 8.5rem);
+  padding-top: 2.5rem;
+}
+
+.page-curtain-kicker {
+  margin: 0;
+}
+
+.page-curtain-title {
+  margin: clamp(0.7rem, 1.6vw, 1.1rem) 0 clamp(0.9rem, 2vw, 1.4rem);
+  max-width: min(100%, 15em);
+  font-family: var(--font-display);
+  font-size: var(--curtain-title-size);
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+/* 荧光笔：与首页 .hl 同一笔刷 SVG；文字固定墨色，深色主题下像被荧光笔
+   从左边一路「写」出来，浅色主题下笔触在墨字身后滑入 */
+.page-curtain-mark {
+  display: inline;
+  margin-inline: -0.16em;
+  padding: 0.05em 0.16em;
+  border-radius: 6px;
+  color: #111110;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80' preserveAspectRatio='none'%3E%3Cpath fill='%23d8f45f' d='M6 12C60 4 130 10 190 7C240 5 290 8 314 6C310 18 315 26 311 36C316 48 309 58 314 72C260 76 190 72 130 75C85 77 40 72 5 74C11 60 5 48 9 36C4 26 10 20 6 12Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: 0 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.page-curtain-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.page-curtain-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-curtain-dots {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.page-curtain-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lime-deep);
+  opacity: 0.25;
+}
+
+/* ---- 底部进度线 ---- */
+
+.page-curtain-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--lime-deep);
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* ---- 入场编排（只在 enter 态挂动画；基础样式就是动画的终点） ---- */
+
+.page-curtain[data-state='enter'] .page-curtain-top {
+  animation: curtain-top-in 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) 0.16s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-watermark {
+  animation: curtain-watermark-in 0.68s cubic-bezier(0.22, 0.61, 0.36, 1) 0.06s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-kicker {
+  animation: curtain-rise 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.16s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-title {
+  animation: curtain-rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.2s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-mark {
+  animation: curtain-marker 0.46s cubic-bezier(0.32, 0.72, 0.24, 1) 0.3s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-meta {
+  animation: curtain-rise 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.34s backwards;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-progress {
+  animation: curtain-progress 0.7s cubic-bezier(0.3, 0.6, 0.35, 1) both;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-dots i,
+.page-curtain[data-state='hold'] .page-curtain-dots i {
+  animation: curtain-dot 0.9s ease-in-out infinite;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-dots i:nth-child(2),
+.page-curtain[data-state='hold'] .page-curtain-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.page-curtain[data-state='enter'] .page-curtain-dots i:nth-child(3),
+.page-curtain[data-state='hold'] .page-curtain-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes curtain-top-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes curtain-watermark-in {
+  from {
+    opacity: 0;
+    transform: translateY(10%);
+  }
+}
+
+@keyframes curtain-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes curtain-marker {
+  from {
+    background-position: -108% 0;
+  }
+}
+
+@keyframes curtain-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes curtain-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* ---- 退场：整层上滑，内容先一步上浮淡去，留一点纵深 ---- */
+
+.page-curtain[data-state='out'] .page-curtain-inner {
+  animation: curtain-content-out 0.4s cubic-bezier(0.5, 0, 0.75, 0.5) both;
+}
+
+@keyframes curtain-content-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-curtain {
+    display: none !important;
   }
 }

@@ -113,13 +113,55 @@ const ogImageUrl = new URL(ogImage, siteUrl).href;
     <EditMode />
     <MusicPlayer />
     <CommandPalette />
+
+    <!-- 背景流动点阵（bg-dots.ts）：固定层垫在纸面蒙层与内容之间；persist 让波流跨页不中断 -->
+    <div class="bg-dots" aria-hidden="true" transition:persist="bg-dots">
+      <canvas class="bg-dots-canvas"></canvas>
+    </div>
+
+    <!-- 切页章节扉页（page-curtain.ts）：盖住旧页的过渡界面；persist 保证换页时自己在场 -->
+    <div
+      class="page-curtain"
+      id="page-curtain"
+      data-state="idle"
+      aria-hidden="true"
+      transition:persist="page-curtain"
+    >
+      <div class="page-curtain-top">
+        <span class="page-curtain-brand">
+          {SITE.wordmark}<span class="page-curtain-brand-dot"></span>
+        </span>
+        <span class="page-curtain-chapter" data-curtain-chapter></span>
+      </div>
+      <div class="page-curtain-watermark" data-curtain-watermark></div>
+      <div class="page-curtain-inner">
+        <p class="kicker page-curtain-kicker" data-curtain-kicker></p>
+        <p class="page-curtain-title">
+          <span class="page-curtain-mark" data-curtain-title></span>
+        </p>
+        <p class="page-curtain-meta">
+          <span class="page-curtain-path" data-curtain-path></span>
+          <span class="page-curtain-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </p>
+      </div>
+      <div class="page-curtain-progress" aria-hidden="true"></div>
+    </div>
+
     <script>
       import { initScrollReveal } from '../scripts/effects/scroll-reveal';
       import { setupStickerPlay } from '../scripts/effects/stickers';
+      import { initBgDots } from '../scripts/effects/bg-dots';
+      import { initPageCurtain } from '../scripts/effects/page-curtain';
 
       setupStickerPlay();
       initScrollReveal();
-      document.addEventListener('astro:page-load', initScrollReveal);
+      initBgDots();
+      initPageCurtain();
+      document.addEventListener('astro:page-load', () => {
+        initScrollReveal();
+        // 正常情况下点阵层由 transition:persist 存活，这里只是它万一被替换时的兜底
+        initBgDots();
+      });
     </script>
   </body>
 </html>
